@@ -1,9 +1,10 @@
 # ADR 0004: Shopify template compatibility
 
 Status: proposed; requires architecture/user approval and an authorized spike.
-No application template, Shopify SDK, session adapter, or database is installed.
-Phase 2 stages A/B are authorized locally: React Router development tooling and
-temporary compatibility fixtures only. Stage C remains subject to approval.
+Phase 2 C1 is authorized locally: selected structure from the pinned official
+template and a diagnostic SSR route. No Shopify SDK, CLI, session adapter or
+database is installed. Store/auth/session/webhook validation remains pending and
+requires a later authorization. See [the C1 record](../shopify-c1.md).
 
 ## Context and proposal
 

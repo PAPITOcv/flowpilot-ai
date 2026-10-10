@@ -1,5 +1,34 @@
 # Foundation change record
 
+## Phase 2 C1: selective local template structure
+
+Added apps/shopify from the approved official template's structure at
+48b841a7746e1b08d1e6d8793b1208f3096e41d0, preserving upstream license notices.
+The minimal local scaffold has an actual streaming SSR entry, root document,
+flat route discovery and an unauthenticated diagnostic. No SDK, session,
+database, webhook, merchant panel or product mutation is substituted or faked.
+AGENTS changes only its authorized-current-scope paragraph; all approval rules
+remain intact. main/codex/foundation refs and Git identity/history are
+preserved.
+
+Added explicit application dependencies, one shared root lockfile, the template
+qs override and actual framework-version resolution checks. The qs override is
+declared but currently inert: qs is absent from the installed dependency graph.
+Browser-only import rules and actual framework builds have positive/negative
+coverage. An HTTP test checks compiled diagnostics, disabled routes and server
+code's absence from client bundles. Strict checks are preserved; lint needed
+freshly generated route types and a const timer correction, without disabling
+rules. No commit, push, PR, merge, deploy, account, tunnel or cloud resource is
+created. Full provenance, deviations, dependency rationale and validation gates
+are in [the C1 record](shopify-c1.md).
+
+The final C1 documentation review corrects the React/React DOM `>=18` range
+formatting and clarifies the inert qs override. Future-stage risks remain:
+remove the exact Node version and diagnostic header before external
+availability, strengthen checks for all declared/resolved React Router versions,
+validate Linux/Windows CI, and review HTTP error handling and fixture cleanup.
+No functional code or tests are changed by this documentation review.
+
 ## Phase 2 stages A/B: instructions and React Router tooling
 
 Work starts from approved merge 49f899aa84dc0de0aaccb9ec658b31cd0e03b0dd on

@@ -11,6 +11,7 @@ import {
 import { join, resolve, relative, isAbsolute, sep, dirname } from "node:path";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
+import { createRequire } from "node:module";
 import ts from "typescript";
 
 export const roots = ["apps", "packages", "extensions"];
@@ -251,6 +252,14 @@ export function inventory(root: string): Workspace[] {
           ])
             if (!dependencies(metadata)[name])
               throw new Error(`Missing framework dependency: ${name}`);
+          validateFrameworkPins({
+            name: metadata.name,
+            layer,
+            kind,
+            path,
+            metadata,
+            files,
+          });
           const outputs = metadata.flowpilot?.outputs;
           const typeOutputs = metadata.flowpilot?.typeOutputs;
           if (
@@ -551,7 +560,30 @@ export function validateReactRouterOutputs(workspace: Workspace): void {
 function isRecord(value: unknown): value is Record<string, unknown> {
   return !!value && typeof value === "object" && !Array.isArray(value);
 }
+export function validateFrameworkPins(workspace: Workspace): void {
+  const rootRequire = createRequire(join(repository, "package.json"));
+  const appRequire = createRequire(join(workspace.path, "package.json"));
+  const declared = dependencies(workspace.metadata);
+  const rootRuntime = json(
+    rootRequire.resolve("react-router/package.json"),
+  ) as { version: string };
+  for (const name of ["react-router", "@react-router/dev"]) {
+    const runner = json(rootRequire.resolve(`${name}/package.json`)) as {
+      version: string;
+    };
+    const application = json(appRequire.resolve(`${name}/package.json`)) as {
+      version: string;
+    };
+    if (
+      declared[name] !== runner.version ||
+      application.version !== runner.version ||
+      runner.version !== rootRuntime.version
+    )
+      throw new Error(`Divergent React Router pin or resolved runner: ${name}`);
+  }
+}
 function buildReactRouter(workspace: Workspace): void {
+  validateFrameworkPins(workspace);
   clearGenerated(workspace.path, ".react-router/types");
   execute(
     [join(repository, "node_modules/@react-router/dev/bin.js"), "typegen"],

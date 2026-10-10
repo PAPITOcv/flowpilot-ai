@@ -38,13 +38,15 @@ framework build.
 ## React Router application tooling
 
 Only applications under apps/* may use kind `react-router` with layer
-`application`. No application/template is added by this phase. The manifest must
-declare React, React DOM, React Router, @react-router/dev, Vite and TypeScript.
-Scripts must exactly equal `react-router build` and
+`application`. C1 now adds the diagnostic apps/shopify scaffold. The manifest
+must declare React, React DOM, React Router, @react-router/dev, Vite and
+TypeScript. Scripts must exactly equal `react-router build` and
 `react-router typegen && tsc --project tsconfig.json --noEmit`. The root runner
 invokes its pinned framework CLI/compiler directly instead of executing
-arbitrary workspace shell scripts. Framework dependencies must be reviewed
-against these runner pins before adopting a real app.
+arbitrary workspace shell scripts. Inventory and builds resolve the actual
+application/runtime and root CLI versions, require exact matching declarations
+for react-router and @react-router/dev and reject divergence before typegen.
+Other framework dependencies still need engine/peer review.
 
 Declare literal canonical outputs including `build/server/index.js` and
 `build/client/.vite/manifest.json`, plus actual route type files under

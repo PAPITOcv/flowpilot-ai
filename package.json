@@ -13,6 +13,9 @@
     "packages/*",
     "extensions/*"
   ],
+  "overrides": {
+    "qs": "6.16.0"
+  },
   "scripts": {
     "workspaces:check": "node scripts/workspaces.mts check",
     "typecheck": "npm run workspaces:check && node scripts/workspaces.mts typecheck && tsc --project tsconfig.json --noEmit && tsc --project scripts/react-router/tsconfig.json --noEmit",

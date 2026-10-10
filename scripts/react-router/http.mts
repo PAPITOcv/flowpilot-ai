@@ -5,7 +5,10 @@ import { createRequestHandler, type ServerBuild } from "react-router";
 // Scoped DOM types for a fixture-only GET smoke test, not a production server.
 export async function smokeReactRouter(
   entry: string,
-): Promise<{ status: number; body: string }> {
+  path = "/",
+): Promise<{ status: number; body: string; headers: Record<string, string> }> {
+  if (!path.startsWith("/") || path.startsWith("//"))
+    throw new Error("Smoke path must remain local.");
   const loaded: unknown = await import(pathToFileURL(entry).href);
   const handler = createRequestHandler(loaded as ServerBuild, "production");
   const server = createServer((request, response) => {
@@ -28,11 +31,18 @@ export async function smokeReactRouter(
     const address = server.address();
     if (!address || typeof address === "string")
       throw new Error("No loopback port.");
-    const result = await fetch(`http://127.0.0.1:${String(address.port)}/`, {
-      signal: AbortSignal.timeout(10_000),
-      redirect: "manual",
-    });
-    return { status: result.status, body: await result.text() };
+    const result = await fetch(
+      `http://127.0.0.1:${String(address.port)}${path}`,
+      {
+        signal: AbortSignal.timeout(10_000),
+        redirect: "manual",
+      },
+    );
+    return {
+      status: result.status,
+      body: await result.text(),
+      headers: Object.fromEntries(result.headers),
+    };
   } finally {
     server.closeAllConnections();
     await new Promise<void>((done) =>

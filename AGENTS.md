@@ -15,11 +15,12 @@
 
 ## Current scope
 
-Phase 2 currently authorizes only stages A and B: phase instructions and
-technical React Router tooling compatibility with isolated local fixtures. Do
-not import the Shopify template or implement authentication, sessions, webhooks,
-an admin panel, business functionality or AI agents. Later stages require
-separate explicit authorization. Development approval is not production
+Phase 2 currently authorizes stage C1 only: selective local integration of the
+approved Shopify React Router template structure, a diagnostic SSR route and
+compatibility tests. Do not implement authentication, session storage, webhooks,
+an admin panel, business functionality or AI agents. Do not run Shopify login,
+app linking, tunnel, remote configuration or deployment commands. Later stages
+require separate explicit authorization. Development approval is not production
 approval.
 
 ## Engineering rules

@@ -5,8 +5,9 @@ initially focused on small Shopify stores.
 
 ## Project status
 
-The project is preparing its development foundation. The architecture is
-approved for development, not for production. No customer-facing features are
+The development foundation is established and Phase 2 C1 adds a local diagnostic
+React Router scaffold. The architecture is approved for development, not for
+production. No customer-facing features or real Shopify integration are
 implemented.
 
 ## Development responsibilities
@@ -48,7 +49,7 @@ is local to `.cache/npm` and is not committed.
 | `npm run typecheck`        | Strict checks of source, tests, and Vitest configuration                      |
 | `npm run lint`             | Type-aware TypeScript lint and JavaScript lint; warnings fail                 |
 | `npm run format:check`     | Check formatting without changing files                                       |
-| `npm test`                 | Execute runtime configuration unit tests                                      |
+| `npm test`                 | Execute all discovered root/workspace unit tests                              |
 | `npm run build`            | Build every code workspace in dependency order                                |
 | `npm run test:build`       | Import and test the actual compiled workspace                                 |
 | `npm run secrets:check`    | Scan project files for supported secret patterns                              |
@@ -68,6 +69,9 @@ formatting and `npm run test:watch` starts interactive unit testing.
 - `packages/foundation`: a provider-independent module for validating non-secret
   runtime settings. It does not read global environment state, start a server,
   or implement product behavior.
+- `apps/shopify`: C1 local React Router scaffold adapted from the pinned
+  official template, with a diagnostic SSR route only. Start locally with
+  `npm run dev --workspace @flowpilot/shopify`; no Shopify credentials required.
 - Quality tooling and GitHub Actions for Ubuntu and Windows.
 
 There is no running product application, authentication, database schema,
@@ -87,7 +91,8 @@ authorization.
 - [Existing AGENTS diff awaiting human approval](docs/agents-review.md)
 - [Shopify compliance and abuse prerequisites](docs/shopify-compliance.md)
 - [Trusted workspace contracts](docs/workspace-contracts.md)
+- [C1 template adaptation, pins and compatibility checks](docs/shopify-c1.md)
 - [Final foundation corrections and validation](docs/foundation-final-review.md)
 
-The quality workflow does not deploy. Its execution on GitHub will remain
-unverified until the user authorizes a push and the checks run there.
+The quality workflow does not deploy. These C1 changes have not run on GitHub;
+publication and CI execution require separate authorization.

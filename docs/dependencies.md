@@ -1,10 +1,11 @@
 # Dependency rationale
 
-All third-party direct dependencies are development-only, pinned exactly, and
-resolved in `package-lock.json`. The foundation workspace has no third-party
-runtime dependencies. No Shopify, authentication, ORM, or AI SDK is installed.
-React/React Router are development tooling for temporary compatibility fixtures;
-no product application or admin UI has been implemented.
+All root third-party direct dependencies are development-only, pinned exactly,
+and resolved in `package-lock.json`. The C1 application declares its required
+React/React Router SSR runtime separately. The foundation workspace has no
+third-party runtime dependencies. No Shopify, authentication, ORM, or AI SDK is
+installed. React/React Router are development tooling for temporary
+compatibility fixtures; no product application or admin UI has been implemented.
 
 Versions were checked against official npm metadata during foundation
 preparation and the Phase 2 A/B pin review. Use the lockfile rather than
@@ -94,6 +95,40 @@ its build and typecheck projects, resolving the previously unused workspace
 dependency. The root also uses that export. The lockfile was refreshed offline
 with lifecycle scripts disabled to register all three workspace globs; no
 registry package was added.
+
+## Phase 2 C1 additions
+
+apps/shopify declares @react-router/node 7.18.2 as a runtime dependency for the
+adapted streaming SSR entry (previously already present transitively through the
+root tooling), and @react-router/fs-routes 7.18.2 as a development dependency
+for the official template's flatRoutes convention. Both declare Node >=20,
+support TypeScript ^5.1/^6, use MIT licenses and publish SLSA provenance. The
+application explicitly declares its React, React DOM, React Router, compiler,
+Vite, types, Vitest and local compiler-config requirements instead of relying on
+undeclared hoisting. All registry versions are exact. One root lockfile is
+preserved; no dependency lifecycle script was enabled.
+
+After installation, npm audit reported zero vulnerabilities and npm audit
+signatures verified 295 registry signatures and 112 attestations. Runtime and
+CLI resolution both use React Router 7.18.2; the inventory rejects differing
+declared or installed versions. Vite remains 7.3.7 and TypeScript 6.0.3.
+
+The approved Shopify SDK 3.0.2 metadata requires Node >=22 and React/React DOM
+`>=18` with React Router ^7.6.2; CLI 4.9.3 requires Node >=22.12. The Node
+24.14.1 pin satisfies those engines and React Router 7.18.2 satisfies the SDK
+peer range. Both integrity values and SLSA provenance metadata were checked in
+the registry. Neither package is installed or run: they are unnecessary for this
+credential-free structural scaffold. Metadata compatibility is not proof of SDK,
+login, session or real store compatibility. Those tests remain pending.
+
+The template's qs security override is carried into the npm root as exact qs
+6.16.0. qs is not currently in the installed graph; the override introduces no
+package by itself. Yarn/pnpm duplicate resolutions are omitted because this
+repository uses npm. The global p-map ^4 override is not copied: the pinned
+framework tooling declares p-map ^7, so a major-version replacement across this
+monorepo would violate its dependency contract. Current resolved dependencies
+pass the security audit. No Prisma, ORM, App Bridge, Polaris, code generator,
+Shopify CLI/SDK, serve/Express wrapper or tunnel package is added.
 
 ## CI actions
 
