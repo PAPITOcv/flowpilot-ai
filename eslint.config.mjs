@@ -27,6 +27,10 @@ export default defineConfig(
     languageOptions: { sourceType: "commonjs" },
   },
   {
+    files: ["**/*.jsx"],
+    languageOptions: { parserOptions: { ecmaFeatures: { jsx: true } } },
+  },
+  {
     files: ["**/*.{ts,tsx,mts,cts}"],
     extends: [tseslint.configs.strictTypeChecked],
     languageOptions: {
@@ -37,7 +41,7 @@ export default defineConfig(
     },
   },
   {
-    files: ["{apps,packages,extensions}/**/*.{ts,tsx,mts,cts,js,mjs}"],
+    files: ["{apps,packages,extensions}/**/*.{ts,tsx,mts,cts,js,jsx,mjs,cjs}"],
     plugins: {
       architecture: {
         rules: { boundaries: boundaryRule(import.meta.dirname) },

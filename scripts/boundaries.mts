@@ -19,6 +19,7 @@ interface SyntaxNode {
   callee?: SyntaxNode;
   object?: SyntaxNode;
   property?: SyntaxNode;
+  computed?: boolean;
   name?: string;
   arguments?: SyntaxNode[];
 }
@@ -146,10 +147,7 @@ export function boundaryRule(root: string): Rule.RuleModule {
         MemberExpression: (raw) => {
           const node = inspect(raw);
           // Disallow detached/computed resolvers rather than pretending aliases can be followed.
-          if (
-            node.object?.type === "MetaProperty" &&
-            node.property?.value !== undefined
-          )
+          if (node.object?.type === "MetaProperty" && node.computed === true)
             check(node, undefined);
           if (
             node.object?.type === "MetaProperty" &&

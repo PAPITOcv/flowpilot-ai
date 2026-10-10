@@ -1,5 +1,38 @@
 # Foundation change record
 
+## Final N3 boundary correction
+
+On codex/foundation, the exact audit probes in .cjs and .jsx and
+`const key = "resolve"; import.meta[key]("openai");` produced no diagnostics
+before correction. After correction, all three produce architecture/boundaries
+errors using the real repository ESLint configuration, without creating probe
+files. The selector now covers JSX/CommonJS and the parser accepts JSX syntax.
+
+Computed member access on import.meta is conservatively rejected, including
+identifier, literal, concatenated, template and optional-chain forms. Use direct
+metadata properties such as import.meta.url and direct resolve calls with
+permitted literal imports. This static rule is not a sandbox and does not claim
+to prevent every possible dynamic execution mechanism.
+
+Known limitation: indirect or destructured references to import.meta may escape
+static analysis, for example `const { resolve: resolver } = import.meta`
+followed by a call through resolver. The ESLint rules are not a security
+sandbox; human review of dynamic loading remains necessary.
+
+Two added regression tests exercise the real ESLint configuration, asserting
+boundary diagnostics rather than parser failures. Permitted builtin/local
+imports, JSX syntax, CommonJS, direct metadata and resolve calls still pass.
+Existing ESM/TypeScript import/dependency cases remain covered. No dependencies,
+AGENTS.md, Git identity or history were changed; no commit or publication is
+included in this correction task.
+
+Validation on Windows: the four boundary tests passed. Full npm run verify
+passed with 20 Vitest and 26 Node tests (46 total), no failures or skips;
+typecheck, lint, formatting, build and secret scan passed. npm run audit
+reported zero vulnerabilities and git diff --check passed. Permitted regression
+probes returned zero ESLint diagnostics. Linux/GitHub CI execution remains
+pending.
+
 ## Final foundation corrections (N1-N5)
 
 Trusted workspace contracts reject arbitrary success scripts, require strict
