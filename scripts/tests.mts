@@ -147,6 +147,8 @@ if (
               "boundaries.test.mjs",
               "ignore.test.mjs",
               "discovery.test.mjs",
+              "react-router.test.mjs",
+              "shopify-c1.test.mjs",
             ];
     await nodeTests(group.map((file) => join(repository, "tests", file)));
   } else throw new Error("Expected vitest/node/build/security/tooling.");

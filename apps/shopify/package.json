@@ -1,0 +1,43 @@
+{
+  "name": "@flowpilot/shopify",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24.14.1 <25",
+    "npm": ">=11 <12"
+  },
+  "flowpilot": {
+    "layer": "application",
+    "kind": "react-router",
+    "outputs": [
+      "build/server/index.js",
+      "build/client/.vite/manifest.json"
+    ],
+    "typeOutputs": [
+      ".react-router/types/app/routes/_index/+types/route.ts"
+    ]
+  },
+  "scripts": {
+    "dev": "node ../../scripts/workspaces.mts check && node ../../node_modules/@react-router/dev/bin.js dev --host 127.0.0.1",
+    "build": "react-router build",
+    "typecheck": "react-router typegen && tsc --project tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "@react-router/node": "7.18.2",
+    "react": "18.3.1",
+    "react-dom": "18.3.1",
+    "react-router": "7.18.2"
+  },
+  "devDependencies": {
+    "@flowpilot/typescript-config": "0.0.0",
+    "@react-router/dev": "7.18.2",
+    "@react-router/fs-routes": "7.18.2",
+    "@types/node": "24.19.2",
+    "@types/react": "18.3.25",
+    "@types/react-dom": "18.3.7",
+    "typescript": "6.0.3",
+    "vite": "7.3.7",
+    "vitest": "5.0.3"
+  }
+}

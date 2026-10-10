@@ -1,12 +1,18 @@
 # Dependency rationale
 
-All third-party direct dependencies are development-only, pinned exactly, and
-resolved in `package-lock.json`. The foundation workspace has no third-party
-runtime dependencies. No Shopify, UI, authentication, ORM, or AI SDK is
-installed.
+All root third-party direct dependencies are development-only, pinned exactly,
+and resolved in `package-lock.json`. The C1 application declares its required
+React/React Router SSR runtime separately. The foundation workspace has no
+third-party runtime dependencies. No Shopify, authentication, ORM, or AI SDK is
+installed. React/React Router are development tooling for temporary
+compatibility fixtures; no product application or admin UI has been implemented.
 
 Versions were checked against official npm metadata during foundation
-preparation. Use the lockfile rather than automatically selecting new releases.
+preparation and the Phase 2 A/B pin review. Use the lockfile rather than
+automatically selecting new releases. The seven new direct dependencies in Phase
+2 are @react-router/dev, react-router, react, react-dom, @types/react,
+@types/react-dom and vite; the other direct tools were already in the
+foundation.
 
 | Dependency                                     | Version | Reason                                                       |
 | ---------------------------------------------- | ------- | ------------------------------------------------------------ |
@@ -19,26 +25,110 @@ preparation. Use the lockfile rather than automatically selecting new releases.
 | `vitest`                                       | 5.0.3   | Real unit tests on configuration behavior; no-test runs fail |
 | `secretlint`                                   | 13.0.7  | Executable current-file secret scanner                       |
 | `@secretlint/secretlint-rule-preset-recommend` | 13.0.7  | Maintained credential-detection rules for Secretlint         |
+| `@react-router/dev`                            | 7.18.2  | Real framework type generation and SSR/client builds         |
+| `react-router`                                 | 7.18.2  | Compiled fixture request handler and route types             |
+| `react`                                        | 18.3.1  | Minimal SSR/JSX fixture runtime                              |
+| `react-dom`                                    | 18.3.1  | Real fixture SSR renderer; matches React's version           |
+| `@types/react`                                 | 18.3.25 | Strict JSX/React checking without skipLibCheck               |
+| `@types/react-dom`                             | 18.3.7  | Strict types for the fixture SSR renderer                    |
+| `vite`                                         | 7.3.7   | Explicit pinned bundler peer of the React Router runner      |
 
 `typescript-eslint@8.71.1` declares TypeScript support `>=4.8.4 <6.1.0`.
 Therefore TypeScript 6.0.3 is used instead of the registry's newer TypeScript 7
 release. All selected tool engines accept the pinned Node 24 runtime.
 
-Vite and native optional tooling can appear as Vitest transitive dependencies.
-Their presence does not mean a frontend app is implemented. Installation with
-scripts disabled must pass the actual local checks; an untested lifecycle-script
-exception is not permitted.
+Vite 7.3.7 is now an explicit direct development dependency. Vitest 5.0.3 and
+its mocker use that deduplicated version instead of the foundation's previous
+transitive Vite 8.3.4 resolution. Native optional tooling can still appear
+transitively. These tooling dependencies do not mean a frontend app is
+implemented. Installation with scripts disabled must pass the actual local
+checks; an untested lifecycle-script exception is not permitted.
 
 The only workspace dependency is the local `@flowpilot/typescript-config`
 package. It provides a shared strict compiler configuration, not a downloaded
 runtime.
 
-Audit corrections add no third-party dependencies and change no versions. The
-foundation now consumes the shared package through
-`extends: "@flowpilot/typescript-config/base.json"` in its build and typecheck
-projects, resolving the previously unused workspace dependency. The root also
-uses that export. The lockfile was refreshed offline with lifecycle scripts
-disabled to register all three workspace globs; no registry package was added.
+## Phase 2 A/B pin review
+
+Checked the public npm registry on 2026-10-10. React Router packages report the
+official remix-run/react-router repository, Vite reports vitejs/vite, React and
+React DOM report facebook/react, and React types report DefinitelyTyped. React
+and React DOM share registry gitHead `a87edf62d7d69705ddbcec9a24f0780b3db7535f`.
+The registry did not expose gitHead for these React Router/Vite/type releases;
+do not invent source commit pins. Their versions and SHA-512 distribution
+integrity values are in the lockfile.
+
+React Router 7.18.2 requires Node >=20 and React >=18; React DOM 18.3.1 requires
+React ^18.3.1. The framework tooling accepts TypeScript ^5.1 or ^6 and Vite
+^5.1/^6/^7/^8. Vite 7.3.7 requires Node ^20.19 or >=22.12, and its optional Node
+types peer accepts the pinned 24.19.2. React DOM types require React types ^18.
+The chosen versions fit Node 24.14.1; no engine/peer error was reported by npm.
+React types declare no Node engines. The actual strict build/typegen/SSR tests,
+not just ranges, are the compatibility proof for this fixture.
+
+`npm audit signatures` verified 291 registry signatures and 111 provenance
+attestations in the installed dependency graph. Attestations are not present for
+every package; registry signatures/integrity do not prove code is safe. React
+Router and Vite publish SLSA provenance metadata. Installation used
+`--ignore-scripts`; no lifecycle-script exception was required. A direct
+@react-router/node declaration was removed because the custom fixture entry does
+not use it; the framework tooling still has that transitive dependency.
+
+The initial Vite 7.3.1/esbuild resolution reported one high and one low issue.
+Vite was corrected to 7.3.7 and esbuild updated within Vite's allowed range to
+0.28.2. The added direct packages report MIT licenses. No force upgrade or audit
+threshold reduction was used. The resulting audit reported zero vulnerabilities.
+
+Shopify CLI 4.9.3, @shopify/shopify-app-react-router 3.0.2, API 2026-10 and the
+template SHA remain candidates for stage C. React Router 7.18.2 is exercised
+here but its compatibility with that Shopify SDK/template remains unproven.
+Before stage C, recheck the complete template dependency tree, source commit,
+registry integrity/provenance, engines, peer ranges and audit results. These
+tests do not authorize installing Shopify or using an external development
+store.
+
+The earlier foundation audit corrections added no third-party dependencies and
+changed no versions; that historical statement does not describe Phase 2's seven
+new direct dependencies or Vite resolution change. The foundation consumes the
+shared package through `extends: "@flowpilot/typescript-config/base.json"` in
+its build and typecheck projects, resolving the previously unused workspace
+dependency. The root also uses that export. The lockfile was refreshed offline
+with lifecycle scripts disabled to register all three workspace globs; no
+registry package was added.
+
+## Phase 2 C1 additions
+
+apps/shopify declares @react-router/node 7.18.2 as a runtime dependency for the
+adapted streaming SSR entry (previously already present transitively through the
+root tooling), and @react-router/fs-routes 7.18.2 as a development dependency
+for the official template's flatRoutes convention. Both declare Node >=20,
+support TypeScript ^5.1/^6, use MIT licenses and publish SLSA provenance. The
+application explicitly declares its React, React DOM, React Router, compiler,
+Vite, types, Vitest and local compiler-config requirements instead of relying on
+undeclared hoisting. All registry versions are exact. One root lockfile is
+preserved; no dependency lifecycle script was enabled.
+
+After installation, npm audit reported zero vulnerabilities and npm audit
+signatures verified 295 registry signatures and 112 attestations. Runtime and
+CLI resolution both use React Router 7.18.2; the inventory rejects differing
+declared or installed versions. Vite remains 7.3.7 and TypeScript 6.0.3.
+
+The approved Shopify SDK 3.0.2 metadata requires Node >=22 and React/React DOM
+`>=18` with React Router ^7.6.2; CLI 4.9.3 requires Node >=22.12. The Node
+24.14.1 pin satisfies those engines and React Router 7.18.2 satisfies the SDK
+peer range. Both integrity values and SLSA provenance metadata were checked in
+the registry. Neither package is installed or run: they are unnecessary for this
+credential-free structural scaffold. Metadata compatibility is not proof of SDK,
+login, session or real store compatibility. Those tests remain pending.
+
+The template's qs security override is carried into the npm root as exact qs
+6.16.0. qs is not currently in the installed graph; the override introduces no
+package by itself. Yarn/pnpm duplicate resolutions are omitted because this
+repository uses npm. The global p-map ^4 override is not copied: the pinned
+framework tooling declares p-map ^7, so a major-version replacement across this
+monorepo would violate its dependency contract. Current resolved dependencies
+pass the security audit. No Prisma, ORM, App Bridge, Polaris, code generator,
+Shopify CLI/SDK, serve/Express wrapper or tunnel package is added.
 
 ## CI actions
 
@@ -49,13 +139,13 @@ automatic merging; no proposal is activated locally.
 
 ## Policy
 
-Final N1-N4 corrections add no new registry package or version. Foundation now
-declares its already-installed `vitest@5.0.3` and `@types/node@24.19.2`
-development requirements locally, so tests and Node types do not rely on
-accidental root hoisting. The shared compiler-config dependency remains consumed
-by extends. Tooling moved to strict TypeScript; native Node 24 stripping avoids
-a new runtime transpiler dependency. The lockfile records the declarations, not
-an upgrade.
+The previous phase's final N1-N4 corrections added no new registry package or
+version. Foundation now declares its already-installed `vitest@5.0.3` and
+`@types/node@24.19.2` development requirements locally, so tests and Node types
+do not rely on accidental root hoisting. The shared compiler-config dependency
+remains consumed by extends. Tooling moved to strict TypeScript; native Node 24
+stripping avoids a new runtime transpiler dependency. The lockfile records the
+declarations, not an upgrade.
 
 Add a dependency only when it removes a concrete maintenance burden or supports
 an authorized requirement. Review its purpose, engines, scripts, license, and

@@ -9,6 +9,7 @@ export default defineConfig(
       "**/node_modules/**",
       "**/dist/**",
       "**/build/**",
+      "**/.react-router/**",
       "**/coverage/**",
       ".cache/**",
     ],

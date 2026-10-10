@@ -1,7 +1,10 @@
 # ADR 0004: Shopify template compatibility
 
 Status: proposed; requires architecture/user approval and an authorized spike.
-No template, frontend, Shopify SDK, session adapter, or database is installed.
+Phase 2 C1 is authorized locally: selected structure from the pinned official
+template and a diagnostic SSR route. No Shopify SDK, CLI, session adapter or
+database is installed. Store/auth/session/webhook validation remains pending and
+requires a later authorization. See [the C1 record](../shopify-c1.md).
 
 ## Context and proposal
 
@@ -55,11 +58,39 @@ inclusion. The root project checks tooling/root tests; it does not force
 NodeNext onto all apps. Inventory enforces strict flags and complete project
 input coverage; ESLint project service selects the owning config. A React
 Router/Vite build needs a reviewed trusted build adapter and actual output
-checks, not a tsc command presented as a framework build. No app/compiler
-exceptions are implemented now.
+checks, not a tsc command presented as a framework build. The A/B contract now
+executes real typegen/build and verifies generated types, client/server output
+and local compiled SSR, preserving all shared strict flags. No real application
+or global compiler exception has been added. See
+[workspace contracts](../workspace-contracts.md).
+
+## Candidate pins and stage C gate
+
+- Shopify CLI: 4.9.3 (not installed).
+- Shopify React Router SDK: 3.0.2 (not installed).
+- React Router: 7.18.2 (tested in A/B fixtures, still a Shopify candidate).
+- Shopify API: 2026-10 (not exercised).
+- Proposed template commit: `48b841a7746e1b08d1e6d8793b1208f3096e41d0` (not
+  imported; source/provenance/content must be rechecked before stage C).
+
+A/B dev pins include React/React DOM 18.3.1, their types, TypeScript 6.0.3 and
+Vite 7.3.7. Registry integrity, signatures/provenance and engine/peer review are
+recorded in [dependency rationale](../dependencies.md). Vite 7.3.1 is not the
+selected pin because its initial dependency audit failed. These checks do not
+prove Shopify compatibility. Before importing the template, compare its exact
+manifest, scripts/config layout, SSR entry, SDK peer ranges and all remaining
+dependency pins. Resolve discrepancies with the architect rather than silently
+rewriting or weakening shared contracts. Windows checks are local; Linux
+execution belongs to the later authorized CI run.
 
 ## Spike acceptance
 
+- Stage C must verify that the application's resolved react-router and
+  @react-router/dev versions are compatible with each other and the approved
+  runner pins. Resolve and compare the actual application runtime and CLI
+  versions before typegen/build; a CLI must not silently use a divergent root,
+  global or hoisted version. Any mismatch must fail validation or receive an
+  explicitly reviewed pin/runner adjustment before proceeding.
 - Install/launch the pinned template in a development store and prove install,
   authenticated navigation, offline/online session lifecycle, expiration,
   uninstall and reinstall. Stubs do not prove actual store compatibility.

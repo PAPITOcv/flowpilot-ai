@@ -5,10 +5,13 @@ import {
   statSync,
   mkdirSync,
   copyFileSync,
+  lstatSync,
+  rmSync,
 } from "node:fs";
 import { join, resolve, relative, isAbsolute, sep, dirname } from "node:path";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
+import { createRequire } from "node:module";
 import ts from "typescript";
 
 export const roots = ["apps", "packages", "extensions"];
@@ -37,8 +40,9 @@ export interface Metadata {
   private?: boolean;
   flowpilot?: {
     layer: Layer;
-    kind: "typescript" | "assets" | "config";
+    kind: "typescript" | "react-router" | "assets" | "config";
     outputs?: string[];
+    typeOutputs?: string[];
     assets?: Record<string, string>;
   };
   scripts?: Record<string, string>;
@@ -51,7 +55,7 @@ export interface Metadata {
 export interface Workspace {
   name: string;
   layer: Layer;
-  kind: "typescript" | "assets" | "config";
+  kind: "typescript" | "react-router" | "assets" | "config";
   path: string;
   metadata: Metadata;
   files: string[];
@@ -158,7 +162,7 @@ export function inventory(root: string): Workspace[] {
           "extension",
         ].includes(layer) ||
         !kind ||
-        !["config", "typescript", "assets"].includes(kind)
+        !["config", "typescript", "react-router", "assets"].includes(kind)
       )
         throw new Error(`Missing quality kind/layer: ${path}`);
       if (workspaces.some((workspace) => workspace.name === metadata.name))
@@ -217,6 +221,83 @@ export function inventory(root: string): Workspace[] {
               config === "tsconfig.build.json",
             );
           }
+        } else if (kind === "react-router") {
+          if (group !== "apps" || layer !== "application")
+            throw new Error(
+              "React Router is an application contract under apps.",
+            );
+          // Without an entry, the CLI may edit package.json and install isbot.
+          if (
+            !["tsx", "jsx", "ts", "js"].some((extension) =>
+              existsSync(join(path, `app/entry.server.${extension}`)),
+            )
+          )
+            throw new Error(
+              "React Router requires an explicit app/entry.server to avoid CLI auto-installation.",
+            );
+          for (const [name, command] of Object.entries({
+            build: "react-router build",
+            typecheck:
+              "react-router typegen && tsc --project tsconfig.json --noEmit",
+          }))
+            if (metadata.scripts?.[name] !== command)
+              throw new Error(`Untrusted ${name} script: ${metadata.name}`);
+          for (const name of [
+            "react",
+            "react-dom",
+            "react-router",
+            "@react-router/dev",
+            "vite",
+            "typescript",
+          ])
+            if (!dependencies(metadata)[name])
+              throw new Error(`Missing framework dependency: ${name}`);
+          validateFrameworkPins({
+            name: metadata.name,
+            layer,
+            kind,
+            path,
+            metadata,
+            files,
+          });
+          const outputs = metadata.flowpilot?.outputs;
+          const typeOutputs = metadata.flowpilot?.typeOutputs;
+          if (
+            !outputs?.includes("build/server/index.js") ||
+            !outputs.includes("build/client/.vite/manifest.json") ||
+            outputs.some(
+              (output) => !output.startsWith("build/") || /[*?]/u.test(output),
+            )
+          )
+            throw new Error(
+              "React Router requires explicit server/client outputs.",
+            );
+          if (
+            !typeOutputs?.length ||
+            typeOutputs.some(
+              (output) =>
+                !output.startsWith(".react-router/types/") ||
+                !output.endsWith(".ts") ||
+                /[*?]/u.test(output),
+            )
+          )
+            throw new Error(
+              "React Router requires explicit generated type outputs.",
+            );
+          for (const output of [...outputs, ...typeOutputs]) {
+            const target = local(path, output);
+            if (relative(path, target).split(sep).join("/") !== output)
+              throw new Error(`Non-canonical framework output: ${output}`);
+          }
+          for (const output of exportPaths(metadata.exports))
+            if (!outputs.includes(output.replace(/^\.\//u, "")))
+              throw new Error(`Export absent from declared outputs: ${output}`);
+          reactRouterProject(
+            path,
+            files.filter((file) =>
+              /\.(?:ts|tsx|mts|cts|js|jsx|mjs|cjs)$/u.test(file),
+            ),
+          );
         } else {
           if (
             layer !== "extension" ||
@@ -380,6 +461,161 @@ export function orderedWorkspaces(workspaces: Workspace[]): Workspace[] {
   for (const workspace of workspaces) visit(workspace);
   return ordered;
 }
+function reactRouterProject(
+  path: string,
+  sources: string[],
+): ts.ParsedCommandLine {
+  const parsed = compilerProject(path, "tsconfig.json", sources, false);
+  if (
+    parsed.options.module !== ts.ModuleKind.ESNext ||
+    parsed.options.moduleResolution !== ts.ModuleResolutionKind.Bundler ||
+    parsed.options.jsx !== ts.JsxEmit.ReactJSX ||
+    !parsed.options.noEmit ||
+    !parsed.options.lib?.includes("lib.dom.d.ts") ||
+    !parsed.options.lib.includes("lib.dom.iterable.d.ts") ||
+    !parsed.options.rootDirs?.some(
+      (directory) => resolve(directory) === path,
+    ) ||
+    !parsed.options.rootDirs.some(
+      (directory) => resolve(directory) === join(path, ".react-router/types"),
+    )
+  )
+    throw new Error(
+      "React Router requires strict Bundler/JSX/DOM/noEmit and generated rootDirs.",
+    );
+  return parsed;
+}
+function clearGenerated(
+  path: string,
+  output: "build" | ".react-router/types",
+): void {
+  const target = local(path, output);
+  // Resolve and inspect every ancestor before any recursive removal (Windows too).
+  let cursor = target;
+  while (cursor !== path) {
+    if (existsSync(cursor) && lstatSync(cursor).isSymbolicLink())
+      throw new Error(`Generated output symlink is unsupported: ${cursor}`);
+    cursor = dirname(cursor);
+  }
+  rmSync(target, { recursive: true, force: true });
+}
+function nonemptyFile(directory: string, output: string): void {
+  const target = local(directory, output);
+  let cursor = target;
+  while (cursor !== directory) {
+    if (existsSync(cursor) && lstatSync(cursor).isSymbolicLink())
+      throw new Error(`Output symlink is unsupported: ${output}`);
+    cursor = dirname(cursor);
+  }
+  if (
+    !existsSync(target) ||
+    !statSync(target).isFile() ||
+    !readFileSync(target, "utf8").trim()
+  )
+    throw new Error(`Missing or empty framework output: ${output}`);
+}
+export function validateReactRouterOutputs(workspace: Workspace): void {
+  for (const output of workspace.metadata.flowpilot?.outputs ?? [])
+    nonemptyFile(workspace.path, output);
+  const client = local(workspace.path, "build/client");
+  const manifest = json(join(client, ".vite/manifest.json"));
+  if (!manifest || typeof manifest !== "object" || Array.isArray(manifest))
+    throw new Error("Invalid client manifest.");
+  const entries: unknown[] = Object.values(manifest);
+  if (
+    !entries.length ||
+    !entries.some((entry) => isRecord(entry) && entry["isEntry"] === true)
+  )
+    throw new Error("Empty client manifest or no client entry.");
+  for (const entry of entries) {
+    if (!isRecord(entry) || typeof entry["file"] !== "string")
+      throw new Error("Invalid client entry.");
+    nonemptyFile(client, entry["file"]);
+    for (const key of ["css", "assets"] as const) {
+      const files = entry[key];
+      if (files !== undefined) {
+        if (!Array.isArray(files))
+          throw new Error("Invalid client asset list.");
+        for (const file of files as unknown[]) {
+          if (typeof file !== "string")
+            throw new Error("Invalid client asset list.");
+          nonemptyFile(client, file);
+        }
+      }
+    }
+    for (const key of ["imports", "dynamicImports"] as const) {
+      const names = entry[key];
+      if (
+        names !== undefined &&
+        (!Array.isArray(names) ||
+          names.some(
+            (name: unknown) =>
+              typeof name !== "string" || !Object.hasOwn(manifest, name),
+          ))
+      )
+        throw new Error("Missing client chunk manifest entry.");
+    }
+  }
+}
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return !!value && typeof value === "object" && !Array.isArray(value);
+}
+export function validateFrameworkPins(workspace: Workspace): void {
+  const rootRequire = createRequire(join(repository, "package.json"));
+  const appRequire = createRequire(join(workspace.path, "package.json"));
+  const declared = dependencies(workspace.metadata);
+  const rootRuntime = json(
+    rootRequire.resolve("react-router/package.json"),
+  ) as { version: string };
+  for (const name of ["react-router", "@react-router/dev"]) {
+    const runner = json(rootRequire.resolve(`${name}/package.json`)) as {
+      version: string;
+    };
+    const application = json(appRequire.resolve(`${name}/package.json`)) as {
+      version: string;
+    };
+    if (
+      declared[name] !== runner.version ||
+      application.version !== runner.version ||
+      runner.version !== rootRuntime.version
+    )
+      throw new Error(`Divergent React Router pin or resolved runner: ${name}`);
+  }
+}
+function buildReactRouter(workspace: Workspace): void {
+  validateFrameworkPins(workspace);
+  clearGenerated(workspace.path, ".react-router/types");
+  execute(
+    [join(repository, "node_modules/@react-router/dev/bin.js"), "typegen"],
+    workspace.path,
+  );
+  const types = workspace.metadata.flowpilot?.typeOutputs ?? [];
+  for (const output of types) nonemptyFile(workspace.path, output);
+  const generated = filesIn(join(workspace.path, ".react-router/types"));
+  reactRouterProject(
+    workspace.path,
+    [...workspace.files, ...generated].filter((file) =>
+      /\.(?:ts|tsx|mts|cts|js|jsx|mjs|cjs)$/u.test(file),
+    ),
+  );
+  execute(
+    [
+      join(repository, "node_modules/typescript/bin/tsc"),
+      "--project",
+      "tsconfig.json",
+      "--noEmit",
+      "--pretty",
+      "false",
+    ],
+    workspace.path,
+  );
+  clearGenerated(workspace.path, "build");
+  execute(
+    [join(repository, "node_modules/@react-router/dev/bin.js"), "build"],
+    workspace.path,
+  );
+  validateReactRouterOutputs(workspace);
+}
 function execute(args: string[], cwd: string): string {
   const result = spawnSync(process.execPath, args, {
     cwd,
@@ -394,7 +630,9 @@ function execute(args: string[], cwd: string): string {
 }
 function build(workspace: Workspace): void {
   if (workspace.kind === "config") return;
-  if (workspace.kind === "assets") {
+  if (workspace.kind === "react-router") {
+    buildReactRouter(workspace);
+  } else if (workspace.kind === "assets") {
     for (const source of workspace.files.filter((file) => !testRunner(file))) {
       if (/\.(?:js|mjs)$/u.test(source))
         execute(["--check", source], workspace.path);

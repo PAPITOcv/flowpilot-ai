@@ -1,0 +1,19 @@
+{
+  "extends": "@flowpilot/typescript-config/base.json",
+  "compilerOptions": {
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "jsx": "react-jsx",
+    "noEmit": true,
+    "types": ["node", "vite/client", "react", "react-dom"],
+    "rootDirs": [".", ".react-router/types"]
+  },
+  "include": [
+    "app/**/*.ts",
+    "app/**/*.tsx",
+    "tests/**/*.ts",
+    "*.ts",
+    ".react-router/types/**/*.ts"
+  ]
+}

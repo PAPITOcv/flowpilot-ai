@@ -39,10 +39,23 @@ export function boundaryRule(root: string): Rule.RuleModule {
       const owner = found;
       const declared = dependencies(owner.metadata);
       const testing = /\.(?:test|spec)\./u.test(context.filename);
+      const browserOnly =
+        !testing &&
+        (/\.client(?:\.[cm]?[jt]sx?|[/\\])/u.test(context.filename) ||
+          /[/\\]app[/\\]ui[/\\]/u.test(context.filename));
       function check(node: SyntaxNode, source: unknown): void {
         let reason: string | undefined;
         if (typeof source !== "string")
           reason = "computed resolution cannot be validated";
+        else if (
+          browserOnly &&
+          (builtins.has(source.replace(/^node:/u, "")) ||
+            /\.server(?:\.[cm]?[jt]sx?)?(?:$|[/\\])/u.test(source) ||
+            /[/\\]\.server[/\\]/u.test(source) ||
+            source === "@react-router/node" ||
+            source.endsWith("/server"))
+        )
+          reason = "browser-only module cannot import server code";
         else if (source.startsWith(".")) {
           if (!inside(owner.path, resolve(context.filename, "..", source)))
             reason = "relative workspace escape";

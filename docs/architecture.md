@@ -3,9 +3,11 @@
 ## Approval boundary
 
 The revised architecture was approved to begin development, not for production.
-This delivery implements documentation, workspace tooling, and a small runtime
-configuration module only. Architectural controls described below are planned
-unless explicitly identified as implemented.
+This delivery implements documentation, workspace tooling, a small runtime
+configuration module and the C1 local React Router diagnostic scaffold.
+Architectural controls described below are planned unless explicitly identified
+as implemented. The scaffold does not prove Shopify integration or tenant
+isolation.
 
 ## Product direction
 
@@ -117,8 +119,10 @@ services are created by this delivery.
 
 Implemented:
 
-- Two private npm workspaces: shared TypeScript configuration and foundation
-  code.
+- Three private npm workspaces: shared TypeScript configuration, foundation code
+  and the local Shopify-shaped React Router scaffold.
+- Diagnostic SSR, strict per-app Bundler/JSX configuration, flat route
+  discovery, matched framework runners and tested server/browser build borders.
 - Strict type checking and type-aware linting with provider import restrictions.
 - Format checking, unit tests, compiled-artifact tests, and secret-scanner
   tests.
@@ -126,7 +130,7 @@ Implemented:
 
 Not implemented or validated:
 
-- React Router server, merchant authentication, widget, or Shopify integration.
+- Merchant authentication, widget, or actual Shopify SDK/store integration.
 - PostgreSQL roles, RLS, protected routing, session storage, or migrations.
 - Agents, model calls, quotas, email delivery, deletion jobs, or production
   recovery.
