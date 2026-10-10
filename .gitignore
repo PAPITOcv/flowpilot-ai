@@ -5,6 +5,13 @@ build/
 coverage/
 .cache/
 *.tsbuildinfo
+playwright-report/
+test-results/
+blob-report/
+.shopify/
+.react-router/
+# Generated Shopify extension bundles only; keep extension source and TOML.
+extensions/*/assets/*.map
 
 # Local environment and secrets
 .env
@@ -15,6 +22,9 @@ coverage/
 *.key
 *.p12
 *.pfx
+*.jks
+*.keystore
+.npmrc.local
 .secrets/
 .aws/
 

@@ -1,0 +1,172 @@
+import { builtinModules } from "node:module";
+import { resolve, isAbsolute } from "node:path";
+import type { Rule } from "eslint";
+import { inventory, inside, dependencies, layerAllows } from "./workspaces.mts";
+
+const builtins = new Set(
+  builtinModules.map((name) => name.replace(/^node:/u, "")),
+);
+// ESLint's public visitor nodes omit TypeScript extensions; narrow only inspected fields.
+interface SyntaxNode {
+  type: string;
+  parent?: SyntaxNode;
+  literal?: SyntaxNode;
+  value?: unknown;
+  source?: SyntaxNode;
+  argument?: SyntaxNode;
+  moduleReference?: SyntaxNode;
+  expression?: SyntaxNode;
+  callee?: SyntaxNode;
+  object?: SyntaxNode;
+  property?: SyntaxNode;
+  computed?: boolean;
+  name?: string;
+  arguments?: SyntaxNode[];
+}
+export function boundaryRule(root: string): Rule.RuleModule {
+  const workspaces = inventory(root);
+  return {
+    meta: {
+      type: "problem",
+      schema: [],
+      messages: { forbidden: "Architecture boundary rejected: {{reason}}" },
+    },
+    create(context) {
+      const found = workspaces.find((workspace) =>
+        inside(workspace.path, context.filename),
+      );
+      if (!found) return {};
+      const owner = found;
+      const declared = dependencies(owner.metadata);
+      const testing = /\.(?:test|spec)\./u.test(context.filename);
+      function check(node: SyntaxNode, source: unknown): void {
+        let reason: string | undefined;
+        if (typeof source !== "string")
+          reason = "computed resolution cannot be validated";
+        else if (source.startsWith(".")) {
+          if (!inside(owner.path, resolve(context.filename, "..", source)))
+            reason = "relative workspace escape";
+        } else if (builtins.has(source.replace(/^node:/u, ""))) {
+          if (["module", "node:module"].includes(source))
+            reason = "createRequire can bypass static boundaries";
+        } else {
+          const packageName = source.startsWith("@")
+            ? source.split("/").slice(0, 2).join("/")
+            : source.split("/")[0];
+          const target = workspaces.find(
+            (workspace) => workspace.name === packageName,
+          );
+          if (
+            source.startsWith("#") ||
+            source.startsWith("~") ||
+            source.startsWith("@/") ||
+            isAbsolute(source) ||
+            source.startsWith("node:")
+          )
+            reason = "unknown alias or absolute import";
+          else if (
+            !packageName ||
+            (!declared[packageName] && packageName !== owner.name)
+          )
+            reason = "dependency must be declared in the importing workspace";
+          else if (target) {
+            if (!testing && !layerAllows(owner.layer, target.layer))
+              reason = `${owner.layer} -> ${target.layer}`;
+            else if (source !== target.name)
+              reason = "deep import; use public package entry";
+          } else if (source.startsWith("@flowpilot/"))
+            reason = "unknown internal workspace";
+          else if (
+            !testing &&
+            ["foundation", "contracts", "domain"].includes(owner.layer)
+          )
+            reason = "external providers require adapters";
+        }
+        if (reason)
+          context.report({
+            node: node as unknown as Rule.Node,
+            messageId: "forbidden",
+            data: { reason },
+          });
+      }
+      const inspect = (raw: unknown): SyntaxNode => raw as SyntaxNode;
+      return {
+        ImportDeclaration: (raw) => {
+          const node = inspect(raw);
+          check(node, node.source?.value);
+        },
+        ExportNamedDeclaration: (raw) => {
+          const node = inspect(raw);
+          if (node.source) check(node, node.source.value);
+        },
+        ExportAllDeclaration: (raw) => {
+          const node = inspect(raw);
+          check(node, node.source?.value);
+        },
+        ImportExpression: (raw) => {
+          const node = inspect(raw);
+          check(node, node.source?.value);
+        },
+        TSImportType: (raw: unknown) => {
+          const node = inspect(raw);
+          check(node, node.argument?.value ?? node.argument?.literal?.value);
+        },
+        TSImportEqualsDeclaration: (raw: unknown) => {
+          const node = inspect(raw);
+          if (node.moduleReference?.type === "TSExternalModuleReference")
+            check(node, node.moduleReference.expression?.value);
+        },
+        CallExpression: (raw) => {
+          const node = inspect(raw);
+          const callee = node.callee;
+          if (
+            callee?.type === "Identifier" &&
+            ["require", "createRequire"].includes(callee.name ?? "")
+          )
+            check(
+              node,
+              callee.name === "require"
+                ? node.arguments?.[0]?.value
+                : undefined,
+            );
+          if (
+            callee?.type === "MemberExpression" &&
+            ((callee.object?.name === "require" &&
+              callee.property?.name === "resolve") ||
+              (callee.object?.name === "module" &&
+                callee.property?.name === "require"))
+          )
+            check(node, node.arguments?.[0]?.value);
+          if (
+            callee?.type === "MemberExpression" &&
+            callee.object?.type === "MetaProperty" &&
+            callee.property?.name === "resolve"
+          )
+            check(node, node.arguments?.[0]?.value);
+        },
+        MemberExpression: (raw) => {
+          const node = inspect(raw);
+          // Disallow detached/computed resolvers rather than pretending aliases can be followed.
+          if (node.object?.type === "MetaProperty" && node.computed === true)
+            check(node, undefined);
+          if (
+            node.object?.type === "MetaProperty" &&
+            node.property?.name === "resolve" &&
+            (node.parent?.type !== "CallExpression" ||
+              node.parent.callee !== node)
+          )
+            check(node, undefined);
+        },
+        Identifier: (raw) => {
+          const node = inspect(raw);
+          if (
+            node.name === "require" &&
+            node.parent?.type !== "CallExpression" &&
+            node.parent?.type !== "MemberExpression"
+          )
+            check(node, undefined);
+        },
+      };
+    },
+  };
+}

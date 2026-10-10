@@ -1,0 +1,44 @@
+{
+  "name": "flowpilot-ai",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Development foundation for FlowPilot AI.",
+  "engines": {
+    "node": ">=24.14.1 <25",
+    "npm": ">=11 <12"
+  },
+  "workspaces": [
+    "apps/*",
+    "packages/*",
+    "extensions/*"
+  ],
+  "scripts": {
+    "workspaces:check": "node scripts/workspaces.mts check",
+    "typecheck": "npm run workspaces:check && node scripts/workspaces.mts typecheck && tsc --project tsconfig.json --noEmit",
+    "lint": "eslint . --max-warnings=0",
+    "format": "prettier . --write",
+    "format:check": "prettier . --check",
+    "test": "node scripts/tests.mts vitest",
+    "test:watch": "vitest",
+    "test:build": "node scripts/tests.mts build",
+    "test:security": "node scripts/tests.mts security",
+    "test:tooling": "node scripts/tests.mts tooling",
+    "test:node": "node scripts/tests.mts node",
+    "build": "node scripts/workspaces.mts build",
+    "secrets:check": "secretlint --no-gitignore \"**/*\"",
+    "audit": "npm audit --audit-level=high",
+    "verify": "npm run typecheck && npm run lint && npm run format:check && npm test && npm run build && npm run secrets:check && npm run test:node"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "@secretlint/secretlint-rule-preset-recommend": "13.0.7",
+    "@types/node": "24.19.2",
+    "eslint": "10.12.0",
+    "prettier": "3.9.10",
+    "secretlint": "13.0.7",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.71.1",
+    "vitest": "5.0.3"
+  }
+}

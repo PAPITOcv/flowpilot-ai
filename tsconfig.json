@@ -1,0 +1,36 @@
+{
+  "extends": "@flowpilot/typescript-config/base.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "types": ["node"],
+    "jsx": "react-jsx",
+    "allowImportingTsExtensions": true
+  },
+  "include": [
+    "scripts/**/*.mts",
+    "tests/**/*.ts",
+    "tests/**/*.tsx",
+    "tests/**/*.mts",
+    "tests/**/*.cts",
+    "**/*.test.ts",
+    "**/*.test.tsx",
+    "**/*.test.mts",
+    "**/*.test.cts",
+    "**/*.spec.ts",
+    "**/*.spec.tsx",
+    "**/*.spec.mts",
+    "**/*.spec.cts",
+    "vitest.config.ts"
+  ],
+  "exclude": [
+    "apps",
+    "packages",
+    "extensions",
+    "**/node_modules",
+    "**/dist",
+    "**/build",
+    "**/coverage",
+    ".cache",
+    ".git"
+  ]
+}
