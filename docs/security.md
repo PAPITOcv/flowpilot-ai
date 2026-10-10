@@ -1,0 +1,109 @@
+# Security rules and residual risks
+
+## Current scope and trust boundary
+
+This foundation has no authentication, customer data, database connections,
+Shopify tokens, model keys, or public server. Development approval does not
+authorize production use. All future security controls require implementation,
+negative tests, and review before real customer data is processed.
+
+## Repository hygiene
+
+- Never commit credentials, tokens, private keys, real customer data, or live
+  environment files. Ignore rules are a convenience, not access control.
+- Example environment files, if later introduced, contain fictitious values
+  only.
+- Do not store secrets in prompts, URLs, error output, screenshots, or logs.
+- Keep runtime, migration, CI, and production credentials separate.
+- Do not grant a development agent unattended production deployment credentials.
+
+Secretlint scans project files using maintained rules and does not inherit Git
+ignore rules, so ignoring a sensitive file cannot silently hide it from this
+check. Generated output is excluded explicitly by `.secretlintignore`. A
+separate behavioral test confirms that the configured scanner rejects a
+deliberately synthetic credential. No scanner guarantees detection of every
+secret. Secretlint scans current files, not Git history; if a real secret is
+exposed, revoke it and review history with a dedicated incident procedure before
+publication.
+
+## Supply chain and CI
+
+- Exact direct dependency versions and a committed lockfile are required.
+- Install with lifecycle scripts disabled; review any exception explicitly.
+- Runtime foundation code has no third-party runtime dependencies.
+- Pin external Actions to full commit SHAs and grant only `contents: read`.
+- Do not use `pull_request_target` to run untrusted contributor code with
+  secrets.
+- Dependabot proposals require review and checks; automatic merge is not
+  enabled.
+- Dependency audit fails at high or critical severity. Record lesser findings;
+  do not claim an audit proves a dependency tree is harmless.
+- CI must not push, merge, publish packages, provision cloud resources, or
+  deploy.
+
+GitHub protection features depend on the account plan. A workflow file is not a
+production approval gate. Future releases require an explicit user-approved SHA;
+if suitable GitHub controls are unavailable, the user publishes manually without
+production credentials in CI.
+
+## Runtime configuration implemented now
+
+The foundation validates only `NODE_ENV` and `LOG_LEVEL`. Absent settings
+default to `development` and `info`. Invalid, empty, padded, and incorrectly
+cased settings are rejected. Errors contain the setting name, not the rejected
+value.
+
+The function accepts an injected environment record, never reads `process.env`,
+does not log, and returns a frozen value. Unknown environment keys are not a
+general allowlist or sanitizer and are not returned. Callers must validate their
+own future sensitive configuration through a reviewed boundary.
+
+## Mandatory controls for later product work
+
+Before merchant or customer access:
+
+- Resolve tenant and principal through verified sessions or limited
+  capabilities.
+- Enable and force RLS; separate ownership, runtime, resolver, and migration
+  roles.
+- Test all ingress paths, cross-tenant references, expired tokens, and reused
+  pools.
+- Reject inconsistent webhook identities and validate HMAC before acceptance.
+- Use expiring Shopify offline tokens and reviewed refresh concurrency handling.
+- Encrypt tokens with authenticated encryption and versioned keys outside the
+  DB.
+- Apply quotas atomically and preserve uncertain provider charges
+  conservatively.
+- Present commercial facts through approved, deterministic backend rendering.
+- Reject arbitrary HTML and unsafe links; treat store content as potentially
+  hostile.
+- Include retention, deletion, backup recovery, and uninstall behavior from the
+  first persistent schema.
+
+## Known risks and gates
+
+| Risk                        | Current status        | Required gate                                      |
+| --------------------------- | --------------------- | -------------------------------------------------- |
+| Tenant bootstrap and RLS    | Design only           | Real PostgreSQL negative tests and review          |
+| Widget capabilities and XSS | Design only           | Session and hostile-content tests                  |
+| Unsupported AI claims       | No AI implemented     | Deterministic renderer and adversarial evaluations |
+| Keys, refresh and rotation  | No credentials stored | Rotation, tampering and refresh tests              |
+| Quotas and kill switches    | No provider calls     | Race, outage and cancellation tests                |
+| Privacy and deletion        | No customer data      | Approved data map, contracts and deletion tests    |
+| Production recovery         | No deployed services  | Demonstrated backup restore and RPO/RTO            |
+| GitHub quality runs         | Configured only       | Authorized push and actual Actions results         |
+
+Before a real pilot, commission the proposed external review of
+security-sensitive code or explicitly reassess the gate with the user. AI-only
+review is not a substitute for specialized human review.
+
+## Incident response direction
+
+If a secret or personal-data exposure is suspected: stop the affected operation,
+close model admission if relevant, revoke credentials, preserve restricted
+evidence, assess scope, and contact the user. Do not paste exposed secrets into
+reports or commit a history rewrite without approval. Controller and processor
+notification obligations differ and need a reviewed legal response procedure.
+
+Future pilot targets are RPO up to 24 hours and RTO up to 8 hours, subject to a
+successful restoration exercise. They are not achieved by this local foundation.
