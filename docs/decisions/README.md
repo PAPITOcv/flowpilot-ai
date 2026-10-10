@@ -12,3 +12,6 @@ implementation. New business scope still requires user approval.
 For future decisions, record context, chosen option, alternatives, consequences,
 validation, and remaining approval gates. Avoid treating a design-only control
 as tested product behavior.
+
+- [0004: Shopify template compatibility](0004-shopify-template-compatibility.md)
+  is proposed, pending integration approval and a real compatibility spike.

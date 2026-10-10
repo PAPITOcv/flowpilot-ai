@@ -31,6 +31,11 @@ The Shopify template's default Prisma/SQLite session storage is not part of this
 foundation. The proposed future implementation uses a tested Drizzle/PostgreSQL
 session storage adapter and one data-access stack.
 
+That adapter remains a proposal, not validated Shopify-template compatibility.
+See
+[the compatibility decision](decisions/0004-shopify-template-compatibility.md)
+before authorizing the first integration slice.
+
 ## International and cross-platform design
 
 Use `stores` with a platform and external identifier, separate from `tenants`.

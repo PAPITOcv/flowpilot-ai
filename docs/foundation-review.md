@@ -1,12 +1,15 @@
 # Foundation review report
 
+Historical report of the original foundation validation. Later corrections and
+current results are recorded in [the final review](foundation-final-review.md).
+
 Date: 2026-10-10. Prepared for ChatGPT (architect/auditor), Cursor (Ask-mode
 independent reviewer), and final user approval.
 
 ## Outcome and scope
 
 The development foundation is implemented on `codex/foundation`. The only
-approved initial commit on `main` is `b065798`,
+approved initial commit on `main` is `9806d66`,
 `chore: initialize FlowPilot AI repository`. The foundation is recorded
 separately from the bootstrap; use `git log --oneline` to inspect the local
 commits. There has been no push, merge, deployment, service purchase, or cloud

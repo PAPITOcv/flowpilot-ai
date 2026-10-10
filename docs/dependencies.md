@@ -33,6 +33,13 @@ The only workspace dependency is the local `@flowpilot/typescript-config`
 package. It provides a shared strict compiler configuration, not a downloaded
 runtime.
 
+Audit corrections add no third-party dependencies and change no versions. The
+foundation now consumes the shared package through
+`extends: "@flowpilot/typescript-config/base.json"` in its build and typecheck
+projects, resolving the previously unused workspace dependency. The root also
+uses that export. The lockfile was refreshed offline with lifecycle scripts
+disabled to register all three workspace globs; no registry package was added.
+
 ## CI actions
 
 Checkout and setup-node use official repositories, pinned to the full SHAs
@@ -41,6 +48,14 @@ review. Dependabot is configured to propose npm and action updates without
 automatic merging; no proposal is activated locally.
 
 ## Policy
+
+Final N1-N4 corrections add no new registry package or version. Foundation now
+declares its already-installed `vitest@5.0.3` and `@types/node@24.19.2`
+development requirements locally, so tests and Node types do not rely on
+accidental root hoisting. The shared compiler-config dependency remains consumed
+by extends. Tooling moved to strict TypeScript; native Node 24 stripping avoids
+a new runtime transpiler dependency. The lockfile records the declarations, not
+an upgrade.
 
 Add a dependency only when it removes a concrete maintenance burden or supports
 an authorized requirement. Review its purpose, engines, scripts, license, and

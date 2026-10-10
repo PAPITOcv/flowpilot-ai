@@ -7,7 +7,22 @@ Shopify tokens, model keys, or public server. Development approval does not
 authorize production use. All future security controls require implementation,
 negative tests, and review before real customer data is processed.
 
+The future Shopify privacy, anti-bot, quota and acceptance requirements are
+recorded in [Shopify compliance prerequisites](shopify-compliance.md). They are
+not implemented controls. Current scanner fixtures stay outside the repository
+and use `finally` cleanup; production lint boundaries have negative tests.
+
 ## Repository hygiene
+
+Secret scanning bypasses Git ignore rules. Build output, coverage and non-npm
+caches are scanned too; only Git internals, installed dependencies and the npm
+registry cache are excluded. A negative test proves those outputs cannot conceal
+synthetic credentials. Sensitive local formats (including keystores and local
+npm configuration) are Git-ignored but still scanner-visible. Example env files
+must contain placeholders; their tracking exceptions do not exempt them from
+scanning. No scanner can prove absence of every possible secret; review current
+files and history separately before publication. Backup bundles with old private
+email metadata remain outside the repository and must never be pushed.
 
 - Never commit credentials, tokens, private keys, real customer data, or live
   environment files. Ignore rules are a convenience, not access control.

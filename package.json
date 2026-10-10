@@ -9,21 +9,26 @@
     "npm": ">=11 <12"
   },
   "workspaces": [
-    "packages/*"
+    "apps/*",
+    "packages/*",
+    "extensions/*"
   ],
   "scripts": {
-    "typecheck": "tsc --project tsconfig.json --noEmit",
+    "workspaces:check": "node scripts/workspaces.mts check",
+    "typecheck": "npm run workspaces:check && node scripts/workspaces.mts typecheck && tsc --project tsconfig.json --noEmit",
     "lint": "eslint . --max-warnings=0",
     "format": "prettier . --write",
     "format:check": "prettier . --check",
-    "test": "vitest run",
+    "test": "node scripts/tests.mts vitest",
     "test:watch": "vitest",
-    "test:build": "node --test tests/build.test.mjs",
-    "test:security": "node --test tests/security.test.mjs",
-    "build": "npm run build --workspace @flowpilot/foundation",
+    "test:build": "node scripts/tests.mts build",
+    "test:security": "node scripts/tests.mts security",
+    "test:tooling": "node scripts/tests.mts tooling",
+    "test:node": "node scripts/tests.mts node",
+    "build": "node scripts/workspaces.mts build",
     "secrets:check": "secretlint --no-gitignore \"**/*\"",
     "audit": "npm audit --audit-level=high",
-    "verify": "npm run typecheck && npm run lint && npm run format:check && npm test && npm run build && npm run test:build && npm run secrets:check && npm run test:security"
+    "verify": "npm run typecheck && npm run lint && npm run format:check && npm test && npm run build && npm run secrets:check && npm run test:node"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",

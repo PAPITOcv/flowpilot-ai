@@ -23,10 +23,34 @@ require RTK.
 `@flowpilot/foundation` contains provider-independent runtime configuration
 code. Both are private, versioned `0.0.0`, and linked by npm workspaces.
 
-The root TypeScript project includes source, unit tests, and Vitest
-configuration. The workspace build project emits only source to
-`packages/foundation/dist`. Exports point to compiled ESM and declaration files,
-not raw TypeScript.
+The root compiler checks tooling and root TypeScript tests. Each workspace owns
+its compiler configuration, including its TypeScript tests, and inherits the
+shared strict policy. Applications may choose bundler module resolution without
+weakening strict checks. The workspace inventory rejects excluded source/test
+files, empty projects, incremental builds and weakened shared options.
+
+Workspaces declare `flowpilot.kind`, layer and real outputs. TypeScript
+workspaces must use the exact compiler scripts, but the root runner invokes its
+known local compiler directly, never arbitrary workspace shell scripts. Each
+output must be freshly emitted, nonempty, inside dist and include exported
+paths. Dependencies are compiled in topological order before consumer
+compilation/typechecking. Standalone typecheck also prepares exports, so it
+works without old dist files.
+
+Liquid/JavaScript assets without package.json can register an explicit trusted
+copy contract in `flowpilot.workspaces.json`. JavaScript syntax, JSON parsing,
+nonempty assets and byte-identical outputs are checked. This is asset integrity,
+not Shopify build, theme validation or Liquid rendering. See
+[workspace contracts](workspace-contracts.md) for the schema and constraints.
+
+Production imports use declared dependencies and public package entries. Core
+layers are provider-independent; UI/extensions depend on shared contracts, not
+backend domain modules. TypeScript import types, import-equals, static/dynamic
+imports, re-exports, require and import.meta.resolve are checked. Detached or
+computed resolvers, deep imports and relative escapes are rejected. Tests can
+exercise other layers but must still declare dependencies and obey path rules.
+This is static enforcement, not a runtime sandbox or transitive dependency
+audit.
 
 ## Verification
 
@@ -35,18 +59,29 @@ npm run verify
 npm run audit
 ```
 
-`verify` performs type checking, lint, format checking, unit tests, compilation,
-compiled-export tests, a current-file secret scan, and scanner behavioral tests.
-It fails at the first failing command. Audit is separate because it needs
-registry access; GitHub Actions runs both sets of checks.
+`verify` performs type checking, lint, format checking, Vitest tests,
+compilation, a current-file secret scan, and every discovered Node test
+(compiled exports, scanner, tooling and future root/workspace tests). It fails
+at the first failing command. Audit is separate because it needs registry
+access; GitHub Actions runs both sets of checks.
 
-The scanner tests write temporary synthetic fixtures in `.cache` and one
-Git-ignored dotfile in the repository root. They check clean input, a supported
-credential pattern, and the actual repository glob/ignore configuration. Known
-fixture files are removed afterward. No real credentials are used.
+Scanner tests create isolated directories under the operating system temporary
+directory. They exercise clean input, a synthetic credential, and Git-ignored
+dotfiles with the production Secretlint config and ignore rules. No credential
+fixture is written in the project root. Each fixture is cleaned in `finally`,
+including simulated failure; process termination by the OS cannot run cleanup,
+but any residual fixture is outside the repository. No real credentials are
+used.
 
-Vitest fails if it finds no unit tests. ESLint warnings fail the lint command.
-No lifecycle hooks are relied upon for compilation or verification.
+Vitest owns `*.test/spec.ts/tsx/mts/cts/js/jsx`; Node owns
+`*.test/spec.mjs/cjs`. Both search the root and future workspaces. Runner
+reports must prove that every discovered file executed tests, all passed, and
+none were skipped/TODO/cancelled. Empty files cannot satisfy the contract.
+Specialized test commands remain useful, but verify/CI uses complete Node
+discovery, so new files need no script edit. Tooling implementation uses strict
+`.mts` files, type-aware lint and behavioral tests; Node 24 executes them via
+native type stripping. ESLint warnings fail. No lifecycle hooks are relied upon
+for compilation or verification.
 
 ## Runtime settings
 
@@ -78,6 +113,16 @@ The quality workflow targets Windows and Ubuntu using the same lockfile and npm
 commands. It has no secrets, write permissions, publication, or deployment
 steps. GitHub Actions runs only after GitHub receives the workflow through an
 authorized push. Local Windows checks do not prove the Ubuntu job has run.
+
+Quality runs on pull requests, pushes to main, and manual dispatch, avoiding the
+duplicate feature-branch push plus pull-request execution. Ubuntu runs all
+gates; Windows repeats compilation and behavior checks, not deterministic
+formatting, lint, or the full file scan. Scanner negative tests still run on
+both systems. Dependency audit is a separate single-Ubuntu workflow for
+manifest/lockfile changes, weekly vulnerability discovery, and manual dispatch.
+It retains the high-severity threshold and fails on registry errors; it is never
+masked by `continue-on-error`. Branch protection must require the applicable
+quality/audit checks when GitHub configuration is separately authorized.
 
 ## Future prerequisites
 

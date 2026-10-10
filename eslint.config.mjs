@@ -1,6 +1,7 @@
 import js from "@eslint/js";
 import { defineConfig } from "eslint/config";
 import tseslint from "typescript-eslint";
+import { boundaryRule } from "./scripts/boundaries.mts";
 
 export default defineConfig(
   {
@@ -13,7 +14,7 @@ export default defineConfig(
     ],
   },
   {
-    files: ["**/*.{js,mjs}"],
+    files: ["**/*.{js,jsx,mjs,cjs}"],
     extends: [js.configs.recommended],
     languageOptions: {
       ecmaVersion: "latest",
@@ -22,14 +23,27 @@ export default defineConfig(
     },
   },
   {
-    files: ["**/*.ts"],
+    files: ["**/*.cjs"],
+    languageOptions: { sourceType: "commonjs" },
+  },
+  {
+    files: ["**/*.{ts,tsx,mts,cts}"],
     extends: [tseslint.configs.strictTypeChecked],
     languageOptions: {
       parserOptions: {
-        project: "./tsconfig.json",
+        projectService: true,
         tsconfigRootDir: import.meta.dirname,
       },
     },
+  },
+  {
+    files: ["{apps,packages,extensions}/**/*.{ts,tsx,mts,cts,js,mjs}"],
+    plugins: {
+      architecture: {
+        rules: { boundaries: boundaryRule(import.meta.dirname) },
+      },
+    },
+    rules: { "architecture/boundaries": "error" },
   },
   {
     files: ["packages/foundation/src/**/*.ts"],

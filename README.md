@@ -43,18 +43,21 @@ is local to `.cache/npm` and is not committed.
 
 ## Quality commands
 
-| Command                 | Purpose                                                                       |
-| ----------------------- | ----------------------------------------------------------------------------- |
-| `npm run typecheck`     | Strict checks of source, tests, and Vitest configuration                      |
-| `npm run lint`          | Type-aware TypeScript lint and JavaScript lint; warnings fail                 |
-| `npm run format:check`  | Check formatting without changing files                                       |
-| `npm test`              | Execute runtime configuration unit tests                                      |
-| `npm run build`         | Compile the foundation workspace to ESM and declarations                      |
-| `npm run test:build`    | Import and test the actual compiled workspace                                 |
-| `npm run secrets:check` | Scan project files for supported secret patterns                              |
-| `npm run test:security` | Verify the scanner accepts a clean fixture and rejects a synthetic credential |
-| `npm run verify`        | Run all offline quality checks, including build and scanner tests             |
-| `npm run audit`         | Check the locked dependency tree against the npm registry; network required   |
+| Command                    | Purpose                                                                       |
+| -------------------------- | ----------------------------------------------------------------------------- |
+| `npm run typecheck`        | Strict checks of source, tests, and Vitest configuration                      |
+| `npm run lint`             | Type-aware TypeScript lint and JavaScript lint; warnings fail                 |
+| `npm run format:check`     | Check formatting without changing files                                       |
+| `npm test`                 | Execute runtime configuration unit tests                                      |
+| `npm run build`            | Build every code workspace in dependency order                                |
+| `npm run test:build`       | Import and test the actual compiled workspace                                 |
+| `npm run secrets:check`    | Scan project files for supported secret patterns                              |
+| `npm run test:security`    | Verify the scanner accepts a clean fixture and rejects a synthetic credential |
+| `npm run test:tooling`     | Prove workspace coverage, architecture rejection and Git ignore behavior      |
+| `npm run test:node`        | Discover every Node test in root/workspaces; reject empty or skipped suites   |
+| `npm run workspaces:check` | Reject unregistered workspaces and missing quality contracts                  |
+| `npm run verify`           | Run all offline quality checks, including build and scanner tests             |
+| `npm run audit`            | Check the locked dependency tree against the npm registry; network required   |
 
 `npm run test:build` requires a successful build. `npm run format` changes
 formatting and `npm run test:watch` starts interactive unit testing.
@@ -80,6 +83,11 @@ authorization.
 - [Technical decisions](docs/decisions/README.md)
 - [Foundation change record](docs/changes.md)
 - [Executed checks and complete file inventory](docs/foundation-review.md)
+- [Foundation audit corrections](docs/audit-corrections.md)
+- [Existing AGENTS diff awaiting human approval](docs/agents-review.md)
+- [Shopify compliance and abuse prerequisites](docs/shopify-compliance.md)
+- [Trusted workspace contracts](docs/workspace-contracts.md)
+- [Final foundation corrections and validation](docs/foundation-final-review.md)
 
 The quality workflow does not deploy. Its execution on GitHub will remain
 unverified until the user authorizes a push and the checks run there.

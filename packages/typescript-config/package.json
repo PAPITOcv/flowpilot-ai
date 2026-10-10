@@ -2,6 +2,10 @@
   "name": "@flowpilot/typescript-config",
   "version": "0.0.0",
   "private": true,
+  "flowpilot": {
+    "layer": "config",
+    "kind": "config"
+  },
   "exports": {
     "./base.json": "./base.json"
   }

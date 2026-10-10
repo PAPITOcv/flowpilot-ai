@@ -3,6 +3,14 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
+  "flowpilot": {
+    "layer": "foundation",
+    "kind": "typescript",
+    "outputs": [
+      "dist/index.js",
+      "dist/index.d.ts"
+    ]
+  },
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
@@ -13,9 +21,12 @@
     "dist"
   ],
   "scripts": {
-    "build": "tsc --project tsconfig.build.json"
+    "build": "tsc --project tsconfig.build.json",
+    "typecheck": "tsc --project tsconfig.json --noEmit"
   },
   "devDependencies": {
-    "@flowpilot/typescript-config": "0.0.0"
+    "@flowpilot/typescript-config": "0.0.0",
+    "@types/node": "24.19.2",
+    "vitest": "5.0.3"
   }
 }

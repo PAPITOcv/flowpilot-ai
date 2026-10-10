@@ -1,9 +1,34 @@
 # Foundation change record
 
+## Final foundation corrections (N1-N5)
+
+Trusted workspace contracts reject arbitrary success scripts, require strict
+compiler input coverage and freshly emitted declared outputs, and support
+registered static assets without package.json. Builds prepare dependency exports
+before dependent typechecks. Import boundaries cover TypeScript import types,
+import-equals and import.meta.resolve, and require per-workspace declarations.
+All root/workspace test files are discovered and checked for actual execution
+with no skipped/TODO/empty suites. Tooling implementation is now strict
+TypeScript executed with Node's native type stripping. See
+[the final review](foundation-final-review.md) for executed checks and
+limitations. No commit was created by this task.
+
+## Foundation audit corrections
+
+M1-M4 and B1-B2 were addressed in workspace coverage, static architecture
+boundaries, CI separation and isolated security fixtures. No third-party
+dependency was added or upgraded. M7 has a proposed compatibility ADR; M8 has
+Shopify/privacy/abuse prerequisites with official sources. M5's existing AGENTS
+diff is preserved for explicit human review; AGENTS was not modified again.
+Author/committer metadata was inspected without changing Git configuration or
+history. Details, changed files and current verification are in
+[the correction report](audit-corrections.md). The original report below
+describes the earlier foundation commit rather than these corrections.
+
 ## Authorized bootstrap
 
 The user approved `README.md`, `AGENTS.md`, and `.gitignore` and the initial
-local commit on `main`: `chore: initialize FlowPilot AI repository` (`b065798`).
+local commit on `main`: `chore: initialize FlowPilot AI repository` (`9806d66`).
 The branch `codex/foundation` was then created for development work.
 
 ## Foundation changes
