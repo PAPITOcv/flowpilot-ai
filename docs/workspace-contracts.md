@@ -31,8 +31,55 @@ Root tooling/tests have their own strict project. Apps choose module resolution
 and target/lib/types to suit their runtime while retaining shared strict
 options. ESLint uses project service to select the nearest project. New
 framework-specific build adapters must validate actual framework output and
-obtain review before expanding this contract; a tsc build is not claimed to
-build a React Router app.
+obtain review before expanding this contract. The React Router contract below
+has been added for the authorized Phase 2 A/B scope; tsc alone is not a
+framework build.
+
+## React Router application tooling
+
+Only applications under apps/* may use kind `react-router` with layer
+`application`. No application/template is added by this phase. The manifest must
+declare React, React DOM, React Router, @react-router/dev, Vite and TypeScript.
+Scripts must exactly equal `react-router build` and
+`react-router typegen && tsc --project tsconfig.json --noEmit`. The root runner
+invokes its pinned framework CLI/compiler directly instead of executing
+arbitrary workspace shell scripts. Framework dependencies must be reviewed
+against these runner pins before adopting a real app.
+
+Declare literal canonical outputs including `build/server/index.js` and
+`build/client/.vite/manifest.json`, plus actual route type files under
+`.react-router/types/` in `flowpilot.typeOutputs`. Require an explicit
+app/entry.server file: the framework's fallback can otherwise edit a manifest
+and install isbot. Enable Vite build.manifest=true. Keep the default app and
+build directories/server filename in reviewed framework config for this
+contract; custom layouts/server bundles need a further reviewed contract.
+
+The application project retains every shared strict flag and adds ESNext,
+Bundler, react-jsx, DOM/DOM.Iterable, noEmit and rootDirs for both the
+application and generated types. Source/tests and every freshly generated
+compiler input must be included. Do not exclude generated types from TypeScript.
+ESLint and test discovery omit regenerable .react-router output, retaining
+application sources and tests. The HTTP fixture helper alone uses a separate
+strict project with DOM types; the shared foundation/root project remains
+server-oriented. Both tooling projects are explicitly typechecked and linted.
+
+Dependencies are built topologically before each consumer. The runner removes
+only validated local generated type/build paths (rejecting symlink ancestors),
+executes real typegen, checks fresh nonempty types and complete input coverage,
+typechecks, then executes the real build. Declared outputs, all referenced
+client chunks/assets and manifest entry references must exist and be nonempty.
+Old files cannot satisfy a successful new build. Empty manifests, missing
+server/client output and escaping paths fail. Compilation/output checks cannot
+prove arbitrary application code correct; this is trusted repository code, not a
+security sandbox for hostile Vite plugins or route modules.
+
+The temporary fixture proves a build from no dependency dist or generated types,
+imports a compiled internal package and serves an actual SSR response over
+ephemeral-port loopback HTTP. It reuses explicitly linked installed
+dependencies, does not install packages or contact external APIs, and cleans
+temporary files/connections in finally blocks. The GET smoke helper is a test
+adapter, not a production server. An isolated Shopify spike must still prove
+real SDK/template/store/session/webhook compatibility after separate approval.
 
 ## Static assets without npm metadata
 

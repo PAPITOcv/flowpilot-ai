@@ -7,16 +7,20 @@
 - Cursor is an independent technical reviewer in Ask mode; it does not
   implement.
 - The user approves important changes and integration into `main`.
-- Do not push, merge, deploy, buy services, or create cloud resources without
-  explicit user authorization.
+- Any future change to AGENTS.md requires specific user authorization.
+- Do not push, merge, deploy, install services, buy services, or create external
+  resources without explicit user authorization.
 - Never commit credentials, tokens, private keys, real customer data, or
   secrets.
 
 ## Current scope
 
-Implement the technical foundation only. Do not implement business
-functionality, authentication, Shopify integration, or AI agents until
-separately authorized. Development approval is not production approval.
+Phase 2 currently authorizes only stages A and B: phase instructions and
+technical React Router tooling compatibility with isolated local fixtures. Do
+not import the Shopify template or implement authentication, sessions, webhooks,
+an admin panel, business functionality or AI agents. Later stages require
+separate explicit authorization. Development approval is not production
+approval.
 
 ## Engineering rules
 
@@ -29,14 +33,13 @@ separately authorized. Development approval is not production approval.
   tests.
 - Do not expose environment variable values or credentials in logs or errors.
 - Follow the architecture and security documents when they are available.
-- For agent shell commands in the current development environment, use `rtk` as
-  the command prefix. CI and project scripts must work without a global RTK
-  install.
+- RTK is optional: use it when available, but do not require its installation.
+  CI and project scripts must work without a global RTK install.
 
 ## Working in this repository
 
-- Use `codex/foundation` for the current work. Do not integrate into `main`
-  without user approval.
+- Use `codex/shopify-spike` for the current work. Preserve `codex/foundation`.
+  Do not integrate into `main` without user approval.
 - Install from the lockfile with `npm ci --ignore-scripts`; do not enable
   dependency lifecycle scripts without explaining and reviewing the need.
 - Run `npm run verify` before reporting the foundation as validated. Run
@@ -50,3 +53,17 @@ separately authorized. Development approval is not production approval.
 - Record material changes in `docs/changes.md`, dependency rationale in
   `docs/dependencies.md`, and decisions in `docs/decisions/`.
 - Preserve LF line endings and do not alter global Git or system configuration.
+
+## Phase 2 tooling gates
+
+- Keep Shopify CLI 4.9.3, Shopify React Router SDK 3.0.2, React Router 7.18.2,
+  API 2026-10 and the proposed template SHA as candidates until stage C review.
+- Review provenance, integrity, engines and compatibility before stage C.
+- Exercise real type generation, builds and loopback HTTP in local fixtures; do
+  not replace compiler or framework runners with unconditional success.
+- Preserve strict compiler flags, dependency/import boundaries, test discovery
+  and secret scanning. A framework contract is not a global exemption.
+- Do not install Shopify dependencies, PostgreSQL or Drizzle, create accounts,
+  dev stores or tunnels, or call external APIs from test fixtures.
+- Static import analysis can miss indirect or destructured import.meta
+  references; ESLint is not a security sandbox.

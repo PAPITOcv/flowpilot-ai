@@ -1,5 +1,41 @@
 # Foundation change record
 
+## Phase 2 stages A/B: instructions and React Router tooling
+
+Work starts from approved merge 49f899aa84dc0de0aaccb9ec658b31cd0e03b0dd on
+codex/shopify-spike. AGENTS now names that branch, treats RTK as optional,
+preserves the reviewer roles and requires separate authorization for stage C,
+publication, services and external resources.
+
+A scoped React Router contract supplements rather than replaces TypeScript and
+asset contracts. Its trusted runner generates real route types, preserves strict
+source/test coverage, builds dependencies before consumers and validates fresh,
+nonempty server/client output and referenced manifest assets. An explicit SSR
+entry avoids the CLI's fallback package auto-installation. A separate strict
+tooling project adds DOM types only to the fixture HTTP helper. Six new tests
+cover real SSR/typegen/build, a consumer importing an internal package from no
+dist, fake commands, missing dependencies, weakened compiler flags, excluded
+source/generated types, stale output, missing manifests/chunks, empty output and
+invalid paths. Temporary fixtures contain no Shopify calls or credentials and
+are cleaned even on failure. The real Vitest runner also executes the temporary
+application's TypeScript test and verifies its per-file execution report.
+
+New dependencies are development-only React Router/React/Vite tooling and React
+types, with rationale and registry checks in dependencies.md. Initial checks
+caught a Windows sandbox junction permission failure, a missing fixture SSR
+entry, scoped DOM type requirements, lint errors and an unsafe initial
+Vite/esbuild resolution. The fixture entry and scoped project were corrected,
+lint issues fixed, and compatible patched dependency versions selected; no rules
+were disabled. Tests run with the required local sandbox permission for
+temporary junctions and native framework processes. No dependency lifecycle
+scripts were enabled. Local verification results are reported with the task;
+Linux/GitHub Actions execution remains pending a separately authorized push.
+
+No template, real app/UI, authentication, Shopify SDK, session/database,
+webhook, AI, account/store/tunnel or cloud resource was implemented. No commit,
+push, PR, merge, deploy, Git identity change or history rewrite belongs to this
+task. main and codex/foundation must retain their existing refs.
+
 ## Final N3 boundary correction
 
 On codex/foundation, the exact audit probes in .cjs and .jsx and

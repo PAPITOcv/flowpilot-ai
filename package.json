@@ -15,7 +15,7 @@
   ],
   "scripts": {
     "workspaces:check": "node scripts/workspaces.mts check",
-    "typecheck": "npm run workspaces:check && node scripts/workspaces.mts typecheck && tsc --project tsconfig.json --noEmit",
+    "typecheck": "npm run workspaces:check && node scripts/workspaces.mts typecheck && tsc --project tsconfig.json --noEmit && tsc --project scripts/react-router/tsconfig.json --noEmit",
     "lint": "eslint . --max-warnings=0",
     "format": "prettier . --write",
     "format:check": "prettier . --check",
@@ -32,13 +32,20 @@
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
+    "@react-router/dev": "7.18.2",
     "@secretlint/secretlint-rule-preset-recommend": "13.0.7",
     "@types/node": "24.19.2",
+    "@types/react": "18.3.25",
+    "@types/react-dom": "18.3.7",
     "eslint": "10.12.0",
     "prettier": "3.9.10",
+    "react": "18.3.1",
+    "react-dom": "18.3.1",
+    "react-router": "7.18.2",
     "secretlint": "13.0.7",
     "typescript": "6.0.3",
     "typescript-eslint": "8.71.1",
+    "vite": "7.3.7",
     "vitest": "5.0.3"
   }
 }
