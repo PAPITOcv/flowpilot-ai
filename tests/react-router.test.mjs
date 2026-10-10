@@ -2,12 +2,16 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   existsSync,
+  mkdtempSync,
   mkdirSync,
   readFileSync,
+  realpathSync,
   rmSync,
   symlinkSync,
 } from "node:fs";
-import { join } from "node:path";
+import { basename, dirname, isAbsolute, join, relative } from "node:path";
+import { tmpdir } from "node:os";
+import { execFileSync } from "node:child_process";
 import {
   inventory,
   runWorkspaceScript,
@@ -16,7 +20,77 @@ import {
 import { smokeReactRouter } from "../scripts/react-router/http.mts";
 import { vitestTests } from "../scripts/tests.mts";
 import { routerFixture } from "./react-router.fixture.mjs";
-import { write, workspace as typescriptWorkspace } from "./helpers.mjs";
+import { root, write, workspace as typescriptWorkspace } from "./helpers.mjs";
+
+test("React Router canonicalizes temporary aliases before real build and cleans only its fixture", async () => {
+  const temp = realpathSync.native(tmpdir());
+  const parent = mkdtempSync(join(temp, "flowpilot-router-alias-test-"));
+  const cleanup = () => {
+    const child = relative(temp, parent);
+    if (
+      isAbsolute(child) ||
+      child !== basename(parent) ||
+      !child.startsWith("flowpilot-router-alias-test-")
+    )
+      throw new Error("Unsafe alias regression cleanup path.");
+    rmSync(parent, {
+      recursive: true,
+      force: true,
+      maxRetries: 3,
+      retryDelay: 100,
+    });
+  };
+  try {
+    const physical = join(parent, "physical-temporary-root");
+    mkdirSync(physical);
+    const link = join(parent, "temporary-root-alias");
+    symlinkSync(physical, link, "junction");
+    let alias = link;
+    if (process.platform === "win32") {
+      const short = execFileSync(
+        "cmd.exe",
+        ["/d", "/c", `for %I in ("${physical}") do @echo %~sI`],
+        { encoding: "utf8", windowsVerbatimArguments: true },
+      ).trim();
+      assert.equal(realpathSync.native(short), physical);
+      if (short !== physical) alias = short;
+    }
+    assert.notEqual(alias, realpathSync.native(alias));
+    write(physical, "outside-fixture.txt", "preserve this parent file");
+    const dependency = join(root, "node_modules/react-router/package.json");
+    const dependencyBefore = readFileSync(dependency, "utf8");
+    let successfulDirectory;
+    await routerFixture(async ({ directory, app }) => {
+      successfulDirectory = directory;
+      assert.equal(directory, realpathSync.native(directory));
+      assert.equal(app, realpathSync.native(app));
+      assert.equal(dirname(directory), physical);
+      runWorkspaceScript(directory, "build");
+      const response = await smokeReactRouter(
+        join(app, "build/server/index.js"),
+      );
+      assert.equal(response.status, 200);
+      assert.match(response.body, /flowpilot-fixture/u);
+    }, alias);
+    assert.equal(existsSync(successfulDirectory), false);
+    let failedDirectory;
+    await assert.rejects(
+      routerFixture(({ directory }) => {
+        failedDirectory = directory;
+        throw new Error("deliberate fixture callback failure");
+      }, alias),
+      /deliberate fixture callback failure/u,
+    );
+    assert.equal(existsSync(failedDirectory), false);
+    assert.equal(
+      readFileSync(join(physical, "outside-fixture.txt"), "utf8"),
+      "preserve this parent file",
+    );
+    assert.equal(readFileSync(dependency, "utf8"), dependencyBefore);
+  } finally {
+    cleanup();
+  }
+});
 
 test("React Router rejects fake commands and missing declared tooling", async () => {
   await routerFixture(({ directory, key, metadata }) => {

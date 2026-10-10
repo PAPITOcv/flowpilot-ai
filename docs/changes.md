@@ -1,5 +1,39 @@
 # Foundation change record
 
+## PR 6: Windows temporary fixture path correction
+
+The Windows CI failed two React Router fixture tests while the real C1
+application build and HTTP smoke test passed. A local controlled reproduction
+set TEMP/TMP only in a child Node process to an actual Windows 8.3 alias. Before
+the correction, mkdtemp retained that alias; realpathSync.native expanded it.
+The client build succeeded but SSR failed with the same server-manifest "Chunk
+not found" error as CI, and watchFiles used the expanded physical path. The
+installed React Router runner resolves client manifest entries using paths
+relative to its root; separator normalization alone does not expand aliases.
+
+The fixture now canonicalizes its temporary parent before mkdtemp and the
+created directory before writing config, creating dependency junctions or
+running tooling. Cleanup is limited to the exact named mkdtemp child, with an
+explicit parent/child containment check. No production code, framework settings,
+dependencies, versions, assertions or required gates are relaxed.
+
+One regression executes a real build and HTTP smoke through an alternative
+temporary root, using an actual 8.3 name on Windows when available and a
+junction/symlink alias otherwise. It asserts canonical application paths and
+checks cleanup on both success and a deliberate callback failure, preservation
+of a parent sentinel and preservation of the real dependency manifest. No test
+is skipped when the filesystem does not provide 8.3 names.
+
+The initial regression command incorrectly escaped cmd quotes; literal Windows
+argument handling fixed that test harness error. Lint also rejected throwing
+directly in finally; guarded cleanup functions retain the path checks without
+disabling the rule. The subsequent specific suite passed all 11 tests with no
+failures/skips, including both previously failing tests and direct/transitive
+server/browser negative builds. The prior 57 main tests remain; this regression
+adds one. Final full validation is reported with the task. Only another Windows
+CI execution can confirm the correction on the GitHub runner; no commit, push,
+workflow rerun or merge is included here.
+
 ## Phase 2 C1: selective local template structure
 
 Added apps/shopify from the approved official template's structure at

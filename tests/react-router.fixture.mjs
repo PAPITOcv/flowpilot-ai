@@ -1,11 +1,39 @@
-import { mkdtempSync, mkdirSync, rmSync, symlinkSync } from "node:fs";
+import {
+  mkdtempSync,
+  mkdirSync,
+  realpathSync,
+  rmSync,
+  symlinkSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
-import { dirname, join } from "node:path";
+import { basename, dirname, isAbsolute, join, relative } from "node:path";
 import { root, write } from "./helpers.mjs";
 
-export async function routerFixture(callback) {
-  const directory = mkdtempSync(join(tmpdir(), "flowpilot-router-"));
+export async function routerFixture(callback, temporaryRoot = tmpdir()) {
+  // Expand filesystem aliases (including Windows 8.3 names) before any config,
+  // symlink or framework runner observes the fixture's application root.
+  const parent = realpathSync.native(temporaryRoot);
+  const created = mkdtempSync(join(parent, "flowpilot-router-"));
+  const cleanup = () => {
+    // Delete only our exact mkdtemp child. Recursive removal does not follow
+    // the dependency junctions; never delete their real repository targets.
+    const child = relative(parent, created);
+    if (
+      !child ||
+      isAbsolute(child) ||
+      child !== basename(created) ||
+      !child.startsWith("flowpilot-router-")
+    )
+      throw new Error("Unsafe React Router fixture cleanup path.");
+    rmSync(created, {
+      recursive: true,
+      force: true,
+      maxRetries: 3,
+      retryDelay: 100,
+    });
+  };
   try {
+    const directory = realpathSync.native(created);
     write(directory, "package.json", {
       private: true,
       type: "module",
@@ -111,12 +139,6 @@ export async function routerFixture(callback) {
     }
     return await callback({ directory, app, key, metadata, config });
   } finally {
-    // Exact directory returned by mkdtemp under OS temp; never a repository path.
-    rmSync(directory, {
-      recursive: true,
-      force: true,
-      maxRetries: 3,
-      retryDelay: 100,
-    });
+    cleanup();
   }
 }
