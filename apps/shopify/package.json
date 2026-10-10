@@ -33,7 +33,7 @@
     "@flowpilot/typescript-config": "0.0.0",
     "@react-router/dev": "7.18.2",
     "@react-router/fs-routes": "7.18.2",
-    "@types/node": "24.19.2",
+    "@types/node": "26.6.4",
     "@types/react": "18.3.25",
     "@types/react-dom": "18.3.7",
     "typescript": "6.0.3",
