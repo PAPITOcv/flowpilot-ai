@@ -134,8 +134,15 @@ Not implemented or validated:
 - PostgreSQL roles, RLS, protected routing, session storage, or migrations.
 - Agents, model calls, quotas, email delivery, deletion jobs, or production
   recovery.
-- GitHub-hosted workflow execution or Linux execution in the local Windows
-  session.
+- C2 checks in GitHub-hosted workflows; local execution here is Windows.
+
+C1 and its Windows fixture correction were merged in PR #6 at
+f3a41844de52337ef6f496ad7cbc127bb3063283. Ubuntu/Windows Quality and Dependency
+audit succeeded as confirmed by the user. Those checks validate C1 only. C2.1
+adds local diagnostic hygiene and framework/server-browser contracts; the
+[C2 plan](shopify-c2-plan.md) retains pending G1-G6 and risks R1-R8.
+Distribution, staff permissions, scopes, PostgreSQL and tenant isolation are not
+approved/implemented by this compatibility increment.
 
 ## Next authorized milestone
 

@@ -15,13 +15,13 @@
 
 ## Current scope
 
-Phase 2 currently authorizes stage C1 only: selective local integration of the
-approved Shopify React Router template structure, a diagnostic SSR route and
-compatibility tests. Do not implement authentication, session storage, webhooks,
-an admin panel, business functionality or AI agents. Do not run Shopify login,
-app linking, tunnel, remote configuration or deployment commands. Later stages
-require separate explicit authorization. Development approval is not production
-approval.
+Phase 2 currently authorizes C2.1 only: diagnostic hygiene, React Router
+compatibility contracts and server/browser boundary tests. Do not implement
+C2.2-C2.6 without new explicit authorization. Do not implement authentication,
+session storage, webhooks, an admin panel, business functionality or AI agents.
+Do not run Shopify login, app linking, tunnel, remote configuration or
+deployment commands, or create external resources. Later stages require separate
+explicit authorization. Development approval is not production approval.
 
 ## Engineering rules
 
@@ -39,8 +39,9 @@ approval.
 
 ## Working in this repository
 
-- Use `codex/shopify-spike` for the current work. Preserve `codex/foundation`.
-  Do not integrate into `main` without user approval.
+- Use `codex/shopify-auth-spike` for the current work. Preserve
+  `codex/shopify-spike` and `codex/foundation`. Do not integrate into `main`
+  without user approval.
 - Install from the lockfile with `npm ci --ignore-scripts`; do not enable
   dependency lifecycle scripts without explaining and reviewing the need.
 - Run `npm run verify` before reporting the foundation as validated. Run

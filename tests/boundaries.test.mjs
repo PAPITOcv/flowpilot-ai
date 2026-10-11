@@ -101,9 +101,9 @@ test("ESM, CommonJS, TypeScript types and resolution forms obey declared layers"
         rules: { "architecture/boundaries": "error" },
       },
     ];
-    function lint(key, code) {
+    function lint(key, code, file = "src/probe.ts") {
       const messages = linter.verify(code, config, {
-        filename: join(directory, key, "src/probe.ts"),
+        filename: join(directory, key, file),
       });
       assert.equal(
         messages.some((message) => message.fatal || message.ruleId === null),
@@ -160,4 +160,15 @@ test("ESM, CommonJS, TypeScript types and resolution forms obey declared layers"
       "Hoisted root dependencies are not workspace declarations.",
     );
     assert.equal(lint("packages/core", 'import "node:path";').length, 0);
+    assert.ok(
+      lint(
+        "apps/application",
+        'import "@flowpilot/adapter";',
+        "src/probe.client.ts",
+      ).some((message) =>
+        /browser-only module cannot import server workspace/u.test(
+          message.message,
+        ),
+      ),
+    );
   }));

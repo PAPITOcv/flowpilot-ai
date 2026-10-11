@@ -1,5 +1,19 @@
 # C1: local Shopify template structure
 
+## Subsequent integration and C2.1 hygiene
+
+C1 plus its Windows fixture correction were merged in PR #6 at
+f3a41844de52337ef6f496ad7cbc127bb3063283. Quality Ubuntu/Windows and Dependency
+audit passed as confirmed by the user. The historical validation below describes
+C1 at delivery; C2.1 now removes runtime version, phase payload and diagnostic
+header from HTTP responses. B-1 replaces identifier-only assertions with private
+literal sentinels retained after actual compiled-JavaScript minification. Tests
+assert their server presence, absence in every client JavaScript chunk and in
+the tested loader data/HTTP responses, and detection of injected client leakage.
+C2.1 also extends four-package pin checks and .server/negative build coverage.
+New C2.1 CI remains pending authorization to publish. No Shopify integration or
+PostgreSQL access is added; see [the C2 plan](shopify-c2-plan.md).
+
 ## Scope and provenance
 
 Starts from ad8c42769f44f5b5d21d1c03e98662cfc6505490 on codex/shopify-spike. The
@@ -127,11 +141,11 @@ handling, Shopify Dashboard/store/CLI association, extensions packaging, browser
 end-to-end tests in Shopify Admin, API 2026-10, production/deployment or
 Linux/GitHub CI for this change. These require separately approved stages.
 
-Pending review for a separately authorized future stage:
+Follow-up status after the authorized local C2.1 increment:
 
-- Remove the exact Node runtime version and diagnostic response header before
-  any external availability.
-- Strengthen checks for all declared and resolved React Router package versions,
-  beyond the runtime/dev checks already exercised.
-- Validate compatibility on both Linux and Windows through CI.
-- Review HTTP error handling and fixture cleanup, including failure paths.
+- Node runtime version, phase payload and diagnostic header are removed locally.
+- All four requested Router packages are checked, with declaration and resolved
+  version rejection tests and legitimate fixture omissions.
+- C1 Ubuntu/Windows CI passed; C2.1 requires a new authorized CI publication.
+- C1 HTTP errors remain generic; fixture success/failure cleanup and private
+  implementation isolation remain tested. Shopify error/log safety is still G1.

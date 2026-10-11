@@ -14,10 +14,6 @@ export default function Diagnostic({ loaderData }: Route.ComponentProps) {
   return (
     <main>
       <h1>FlowPilot AI — local development diagnostic</h1>
-      <p>
-        Phase {loaderData.phase}: the React Router scaffold renders on the
-        server.
-      </p>
       <p>Shopify authentication: {loaderData.shopifyAuthentication}.</p>
       <p>Sessions, webhooks, merchant UI and AI are not implemented.</p>
     </main>

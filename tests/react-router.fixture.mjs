@@ -84,6 +84,8 @@ export async function routerFixture(callback, temporaryRoot = tmpdir()) {
       include: [
         "app/**/*.ts",
         "app/**/*.tsx",
+        "app/.server/**/*.ts",
+        "app/.server/**/*.tsx",
         "tests/**/*.ts",
         "*.ts",
         ".react-router/types/**/*.ts",
