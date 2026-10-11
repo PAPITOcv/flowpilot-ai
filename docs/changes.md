@@ -1,5 +1,67 @@
 # Foundation change record
 
+## Phase 2 C2.1: local compatibility and security
+
+Starts on codex/shopify-auth-spike at the PR #6 merge
+f3a41844de52337ef6f496ad7cbc127bb3063283. C1 CI Quality Ubuntu/Windows and
+Dependency audit passed as confirmed by the user. Only C2.1 is authorized;
+AGENTS changes its scope and branch references and explicitly forbids commits in
+this task, preserving future-file-edit and human approval requirements.
+
+Removed Node runtime version, phase payload and X-FlowPilot-Diagnostic header.
+The initial private implementation-name assertion was insufficient after
+minification; the B-1 correction below supersedes it. Four-package pin checks
+reject declared root/app and resolved runner/ application divergences; fixtures
+can omit unused node/fs-routes dependencies. Tests add .server
+direct/barrel/dynamic browser rejections and safe loader SSR. Explicit
+TypeScript include patterns prevent .server files being silently excluded.
+Scoped ESLint guards server dependencies and direct environment reads, without
+global exceptions or claims of a security sandbox.
+
+No dependency/manifest/lock changes. qs is absent; removing its inert override
+is proposed in dependencies.md, not performed. The C2 plan fixes the Node engine
+Markdown, records R1-R8 with their original numbering and keeps every risk and
+G1-G6 pending. Distribution/staff/scopes/DB/keys are not newly approved.
+
+Initial local tests under the sandbox hit EPERM creating junctions and EACCES on
+loopback. Re-execution with the appropriate local permissions preserved real
+builds. It exposed two harness issues: implicit TS globs omit .server, and a
+negative pin test restored an optional fixture dependency that was never linked.
+Explicit includes and restoring the original declaration fix those issues
+without relaxing strictness or assertions. Final npm run verify passed 21 Vitest
+and 41 Node tests (62 total), no failures/skips; the previous 58 remain. The
+15-test Router/C1 suite passed, as did the four-test boundaries suite including
+declared adapters in browser-only modules. Audit reported zero vulnerabilities.
+An isolated clean snapshot passed npm ci --ignore-scripts --offline, strict
+typegen/typecheck, build and loopback SSR; both lockfiles remained identical and
+the snapshot was cleaned. npm only emitted an available update notice, which was
+not acted on. C2.1 Ubuntu/Linux CI remains pending. No commit, publication,
+deploy or PostgreSQL access occurs.
+
+### C2.1 audit correction B-1
+
+Private non-secret literal sentinels replace function-name detection in the
+diagnostic and safe .server loader fixture. Real compiled server/client chunks
+are minified using the already installed Vite transformer; the server sentinel
+must survive while every client JavaScript chunk, actual loader return and SSR
+HTTP body/headers must exclude it. The public loader label remains
+safe-public-label. A new regression injects a literal into a real compiled
+client chunk, minifies it, requires scanner rejection, restores the bytes in
+finally, and verifies isolation again. Forbidden-import builds remain unchanged.
+
+No dependency, manifest, lockfile or additional AGENTS.md changes. N1–N8 remain
+pending separately from the earlier R1–R8; N1/N3 must be reassessed before
+SDK/pg. Tests demonstrate these finite probes, not a sandbox or complete
+data-flow protection. B-1 local validation passed: eight specific C1/boundary
+tests and npm run verify with 21 Vitest + 42 Node tests (63 total), zero
+failures or skips. This preserves the previous 62 tests and adds one regression.
+Strict typecheck, lint, formatting, real builds, minified SSR/loader checks,
+negative builds, secret scanner and git diff --check passed. npm run audit
+reported zero vulnerabilities. C2.1 CI remains pending an authorized
+publication; local tests do not establish CI results. N6–N8 are retained as
+pending entries awaiting the original audit text. No commit or push was
+performed.
+
 ## PR 6: Windows temporary fixture path correction
 
 The Windows CI failed two React Router fixture tests while the real C1

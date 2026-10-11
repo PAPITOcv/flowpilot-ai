@@ -130,7 +130,22 @@ monorepo would violate its dependency contract. Current resolved dependencies
 pass the security audit. No Prisma, ORM, App Bridge, Polaris, code generator,
 Shopify CLI/SDK, serve/Express wrapper or tunnel package is added.
 
-## CI actions
+## Phase 2 C2.1: no dependency changes
+
+No package version, manifest or lockfile is changed. The four Router packages
+react-router, @react-router/dev, @react-router/node and @react-router/fs-routes
+remain 7.18.2. Validation checks declared application/root requirements and
+resolved runner/application packages; fixtures need not declare node/fs-routes
+when their source does not use those packages.
+
+The installed graph and root lockfile contain no qs package. The qs 6.16.0
+override remains inert, adds no current protection and may impose a future
+compatibility constraint. Propose removing it in a separately reviewed manifest
+change, then comparing the resolved lockfile and repeating clean installation
+and audit. Do not carry it forward as evidence of a security fix. It is not
+removed in C2.1 because the current authorization asks for a proposal.
+
+## CI action pins
 
 Checkout and setup-node use official repositories, pinned to the full SHAs
 resolved from their `v6` refs during this task. Updating those SHAs requires

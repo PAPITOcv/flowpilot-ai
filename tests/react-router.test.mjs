@@ -16,11 +16,110 @@ import {
   inventory,
   runWorkspaceScript,
   validateReactRouterOutputs,
+  validateFrameworkPins,
 } from "../scripts/workspaces.mts";
 import { smokeReactRouter } from "../scripts/react-router/http.mts";
 import { vitestTests } from "../scripts/tests.mts";
 import { routerFixture } from "./react-router.fixture.mjs";
-import { root, write, workspace as typescriptWorkspace } from "./helpers.mjs";
+import {
+  root,
+  write,
+  fixture,
+  workspace as typescriptWorkspace,
+} from "./helpers.mjs";
+
+test("framework pins reject root/app declarations and shadow resolutions for all four Router packages", () => {
+  fixture((directory) => {
+    const app = join(directory, "apps/probe");
+    const names = [
+      "react-router",
+      "@react-router/dev",
+      "@react-router/node",
+      "@react-router/fs-routes",
+    ];
+    const rootMetadata = {
+      dependencies: { "react-router": "7.18.2", "@react-router/dev": "7.18.2" },
+    };
+    const metadata = {
+      dependencies: Object.fromEntries(names.map((name) => [name, "7.18.2"])),
+    };
+    const workspace = { path: app, metadata };
+    write(directory, "package.json", rootMetadata);
+    write(app, "package.json", metadata);
+    for (const name of names) {
+      write(directory, `node_modules/${name}/package.json`, {
+        name,
+        version: "7.18.2",
+      });
+      write(app, `node_modules/${name}/package.json`, {
+        name,
+        version: "7.18.2",
+      });
+    }
+    assert.doesNotThrow(() => validateFrameworkPins(workspace, directory));
+    for (const name of names) {
+      metadata.dependencies[name] = "^7.18.2";
+      assert.throws(
+        () => validateFrameworkPins(workspace, directory),
+        /Divergent React Router pin/u,
+      );
+      metadata.dependencies[name] = "7.18.2";
+      write(app, `node_modules/${name}/package.json`, {
+        name,
+        version: "7.18.1",
+      });
+      assert.throws(
+        () => validateFrameworkPins(workspace, directory),
+        /resolved application/u,
+      );
+      write(app, `node_modules/${name}/package.json`, {
+        name,
+        version: "7.18.2",
+      });
+      write(directory, `node_modules/${name}/package.json`, {
+        name,
+        version: "7.18.1",
+      });
+      assert.throws(
+        () => validateFrameworkPins(workspace, directory),
+        /resolved runner/u,
+      );
+      write(directory, `node_modules/${name}/package.json`, {
+        name,
+        version: "7.18.2",
+      });
+      rootMetadata.dependencies[name] = "7.18.1";
+      write(directory, "package.json", rootMetadata);
+      assert.throws(
+        () => validateFrameworkPins(workspace, directory),
+        /Divergent React Router pin/u,
+      );
+      rootMetadata.dependencies[name] = "7.18.2";
+      write(directory, "package.json", rootMetadata);
+    }
+    delete metadata.dependencies["@react-router/node"];
+    delete metadata.dependencies["@react-router/fs-routes"];
+    assert.doesNotThrow(() => validateFrameworkPins(workspace, directory));
+    write(app, "node_modules/@react-router/node/package.json", {
+      name: "@react-router/node",
+      version: "7.18.1",
+    });
+    assert.throws(
+      () => validateFrameworkPins(workspace, directory),
+      /resolved application/u,
+    );
+    write(app, "node_modules/@react-router/node/package.json", {
+      name: "@react-router/node",
+      version: "7.18.2",
+    });
+    delete rootMetadata.dependencies["@react-router/dev"];
+    write(directory, "package.json", rootMetadata);
+    assert.throws(
+      () => validateFrameworkPins(workspace, directory),
+      /@react-router\/dev/u,
+    );
+  });
+});
 
 test("React Router canonicalizes temporary aliases before real build and cleans only its fixture", async () => {
   const temp = realpathSync.native(tmpdir());

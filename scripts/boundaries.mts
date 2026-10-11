@@ -22,6 +22,12 @@ interface SyntaxNode {
   computed?: boolean;
   name?: string;
   arguments?: SyntaxNode[];
+  specifiers?: SyntaxNode[];
+  imported?: SyntaxNode;
+  properties?: SyntaxNode[];
+  key?: SyntaxNode;
+  id?: SyntaxNode;
+  init?: SyntaxNode;
 }
 export function boundaryRule(root: string): Rule.RuleModule {
   const workspaces = inventory(root);
@@ -42,7 +48,22 @@ export function boundaryRule(root: string): Rule.RuleModule {
       const browserOnly =
         !testing &&
         (/\.client(?:\.[cm]?[jt]sx?|[/\\])/u.test(context.filename) ||
-          /[/\\]app[/\\]ui[/\\]/u.test(context.filename));
+          /[/\\]app[/\\](?:ui|components)[/\\]/u.test(context.filename));
+      const serverConfiguration =
+        /[/\\]app[/\\](?:config\.server\.[cm]?[jt]s|\.server[/\\]config\.[cm]?[jt]s)$/u.test(
+          context.filename,
+        );
+      function environment(node: SyntaxNode): void {
+        if (testing || owner.kind !== "react-router" || serverConfiguration)
+          return;
+        context.report({
+          node: node as unknown as Rule.Node,
+          messageId: "forbidden",
+          data: {
+            reason: "environment access requires a server configuration module",
+          },
+        });
+      }
       function check(node: SyntaxNode, source: unknown): void {
         let reason: string | undefined;
         if (typeof source !== "string")
@@ -53,6 +74,9 @@ export function boundaryRule(root: string): Rule.RuleModule {
             /\.server(?:\.[cm]?[jt]sx?)?(?:$|[/\\])/u.test(source) ||
             /[/\\]\.server[/\\]/u.test(source) ||
             source === "@react-router/node" ||
+            /^(?:@shopify\/(?:shopify-api|shopify-app-session-storage(?:-[^/]+)?)(?:\/|$)|@shopify\/shopify-app-react-router(?:$|\/server(?:\/|$))|pg(?:\/|$)|drizzle-(?:orm|kit)(?:\/|$))/u.test(
+              source,
+            ) ||
             source.endsWith("/server"))
         )
           reason = "browser-only module cannot import server code";
@@ -83,7 +107,9 @@ export function boundaryRule(root: string): Rule.RuleModule {
           )
             reason = "dependency must be declared in the importing workspace";
           else if (target) {
-            if (!testing && !layerAllows(owner.layer, target.layer))
+            if (browserOnly && ["adapter", "domain"].includes(target.layer))
+              reason = "browser-only module cannot import server workspace";
+            else if (!testing && !layerAllows(owner.layer, target.layer))
               reason = `${owner.layer} -> ${target.layer}`;
             else if (source !== target.name)
               reason = "deep import; use public package entry";
@@ -107,6 +133,13 @@ export function boundaryRule(root: string): Rule.RuleModule {
         ImportDeclaration: (raw) => {
           const node = inspect(raw);
           check(node, node.source?.value);
+          if (
+            ["node:process", "process"].includes(String(node.source?.value)) &&
+            node.specifiers?.some(
+              (specifier) => specifier.imported?.name === "env",
+            )
+          )
+            environment(node);
         },
         ExportNamedDeclaration: (raw) => {
           const node = inspect(raw);
@@ -159,6 +192,22 @@ export function boundaryRule(root: string): Rule.RuleModule {
         },
         MemberExpression: (raw) => {
           const node = inspect(raw);
+          const property = node.computed
+            ? node.property?.value
+            : node.property?.name;
+          const processObject =
+            node.object?.name === "process" ||
+            (node.object?.type === "MemberExpression" &&
+              node.object.object?.name === "globalThis" &&
+              (node.object.property?.name ?? node.object.property?.value) ===
+                "process");
+          if (
+            (processObject &&
+              (property === "env" ||
+                (node.computed && property === undefined))) ||
+            (node.object?.type === "MetaProperty" && property === "env")
+          )
+            environment(node);
           // Disallow detached/computed resolvers rather than pretending aliases can be followed.
           if (node.object?.type === "MetaProperty" && node.computed === true)
             check(node, undefined);
@@ -178,6 +227,18 @@ export function boundaryRule(root: string): Rule.RuleModule {
             node.parent?.type !== "MemberExpression"
           )
             check(node, undefined);
+        },
+        VariableDeclarator: (raw) => {
+          const node = inspect(raw);
+          if (
+            node.init?.name === "process" &&
+            node.id?.type === "ObjectPattern" &&
+            node.id.properties?.some(
+              (property) =>
+                (property.key?.name ?? property.key?.value) === "env",
+            )
+          )
+            environment(node);
         },
       };
     },

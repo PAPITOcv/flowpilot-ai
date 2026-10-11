@@ -560,26 +560,63 @@ export function validateReactRouterOutputs(workspace: Workspace): void {
 function isRecord(value: unknown): value is Record<string, unknown> {
   return !!value && typeof value === "object" && !Array.isArray(value);
 }
-export function validateFrameworkPins(workspace: Workspace): void {
-  const rootRequire = createRequire(join(repository, "package.json"));
+export function validateFrameworkPins(
+  workspace: Workspace,
+  toolingRoot = repository,
+): void {
+  const pin = "7.18.2";
+  const names = [
+    "react-router",
+    "@react-router/dev",
+    "@react-router/node",
+    "@react-router/fs-routes",
+  ];
+  const rootRequire = createRequire(join(toolingRoot, "package.json"));
   const appRequire = createRequire(join(workspace.path, "package.json"));
   const declared = dependencies(workspace.metadata);
-  const rootRuntime = json(
-    rootRequire.resolve("react-router/package.json"),
-  ) as { version: string };
-  for (const name of ["react-router", "@react-router/dev"]) {
+  const rootDeclared = dependencies(
+    json(join(toolingRoot, "package.json")) as Metadata,
+  );
+  for (const name of names) {
     const runner = json(rootRequire.resolve(`${name}/package.json`)) as {
       version: string;
     };
-    const application = json(appRequire.resolve(`${name}/package.json`)) as {
-      version: string;
-    };
+    // The runner has all four packages, including transitive SSR tooling.
+    // A fixture may legitimately omit node/fs-routes when it does not import them.
+    // Runtime/dev are mandatory direct requirements in both root and application.
+    const required = name === "react-router" || name === "@react-router/dev";
     if (
-      declared[name] !== runner.version ||
-      application.version !== runner.version ||
-      runner.version !== rootRuntime.version
+      runner.version !== pin ||
+      ((required || rootDeclared[name] !== undefined) &&
+        rootDeclared[name] !== pin)
     )
       throw new Error(`Divergent React Router pin or resolved runner: ${name}`);
+    if (required || declared[name] !== undefined) {
+      if (declared[name] !== pin)
+        throw new Error(
+          `Divergent React Router pin or resolved application: ${name}`,
+        );
+    }
+    let resolved: string;
+    try {
+      resolved = appRequire.resolve(`${name}/package.json`);
+    } catch (error) {
+      if (
+        !required &&
+        declared[name] === undefined &&
+        typeof error === "object" &&
+        error !== null &&
+        "code" in error &&
+        error.code === "MODULE_NOT_FOUND"
+      )
+        continue;
+      throw error;
+    }
+    const application = json(resolved) as { version: string };
+    if (application.version !== pin)
+      throw new Error(
+        `Divergent React Router pin or resolved application: ${name}`,
+      );
   }
 }
 function buildReactRouter(workspace: Workspace): void {

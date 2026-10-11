@@ -1,10 +1,13 @@
 # ADR 0004: Shopify template compatibility
 
-Status: proposed; requires architecture/user approval and an authorized spike.
-Phase 2 C1 is authorized locally: selected structure from the pinned official
-template and a diagnostic SSR route. No Shopify SDK, CLI, session adapter or
-database is installed. Store/auth/session/webhook validation remains pending and
-requires a later authorization. See [the C1 record](../shopify-c1.md).
+Status: C1 scaffold validated and merged; C2.1 local compatibility/hygiene
+authorized. Real Shopify compatibility and auth/session/storage remain proposed,
+subject to the [C2 plan's gates G1-G6 and risks R1-R8](../shopify-c2-plan.md).
+C1 and its Windows fixture correction were merged in PR #6 at
+f3a41844de52337ef6f496ad7cbc127bb3063283; Ubuntu/Windows Quality and Dependency
+audit passed as confirmed by the user. No Shopify SDK, CLI or session adapter is
+installed. A pre-existing local PostgreSQL service exists but is not used or
+approved for this work. See [the C1 record](../shopify-c1.md).
 
 ## Context and proposal
 
@@ -60,9 +63,9 @@ input coverage; ESLint project service selects the owning config. A React
 Router/Vite build needs a reviewed trusted build adapter and actual output
 checks, not a tsc command presented as a framework build. The A/B contract now
 executes real typegen/build and verifies generated types, client/server output
-and local compiled SSR, preserving all shared strict flags. No real application
-or global compiler exception has been added. See
-[workspace contracts](../workspace-contracts.md).
+and local compiled SSR, preserving all shared strict flags. C1 now supplies the
+real local application scaffold; no global compiler exception has been added.
+See [workspace contracts](../workspace-contracts.md).
 
 ## Candidate pins and stage C gate
 
@@ -70,8 +73,8 @@ or global compiler exception has been added. See
 - Shopify React Router SDK: 3.0.2 (not installed).
 - React Router: 7.18.2 (tested in A/B fixtures, still a Shopify candidate).
 - Shopify API: 2026-10 (not exercised).
-- Proposed template commit: `48b841a7746e1b08d1e6d8793b1208f3096e41d0` (not
-  imported; source/provenance/content must be rechecked before stage C).
+- Template commit: `48b841a7746e1b08d1e6d8793b1208f3096e41d0` (selected
+  structure imported in C1; Shopify SDK/auth compatibility remains pending).
 
 A/B dev pins include React/React DOM 18.3.1, their types, TypeScript 6.0.3 and
 Vite 7.3.7. Registry integrity, signatures/provenance and engine/peer review are
@@ -80,8 +83,15 @@ selected pin because its initial dependency audit failed. These checks do not
 prove Shopify compatibility. Before importing the template, compare its exact
 manifest, scripts/config layout, SSR entry, SDK peer ranges and all remaining
 dependency pins. Resolve discrepancies with the architect rather than silently
-rewriting or weakening shared contracts. Windows checks are local; Linux
-execution belongs to the later authorized CI run.
+rewriting or weakening shared contracts. C1 has passed authorized Ubuntu/Windows
+CI; new C2.1 changes require their own authorized publication and CI run.
+
+C2.1 checks declared and resolved pins for react-router, @react-router/dev,
+@react-router/node and @react-router/fs-routes at 7.18.2. Optional packages need
+not be declared in fixtures that do not import them. Sensitive modules use
+*.server.ts or app/.server/, with explicit strict compiler inclusion and real
+browser-import rejection tests. Runtime environment reads belong only in
+designated server configuration modules. These controls are not auth or RLS.
 
 ## Spike acceptance
 
