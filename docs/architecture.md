@@ -134,7 +134,7 @@ Not implemented or validated:
 - PostgreSQL roles, RLS, protected routing, session storage, or migrations.
 - Agents, model calls, quotas, email delivery, deletion jobs, or production
   recovery.
-- C2 checks in GitHub-hosted workflows; local execution here is Windows.
+- C2.2a checks in GitHub-hosted workflows; local execution here is Windows.
 
 C1 and its Windows fixture correction were merged in PR #6 at
 f3a41844de52337ef6f496ad7cbc127bb3063283. Ubuntu/Windows Quality and Dependency
@@ -143,6 +143,13 @@ adds local diagnostic hygiene and framework/server-browser contracts; the
 [C2 plan](shopify-c2-plan.md) retains pending G1-G6 and risks R1-R8.
 Distribution, staff permissions, scopes, PostgreSQL and tenant isolation are not
 approved/implemented by this compatibility increment.
+
+C2.1 was merged in PR #7 at 96c2d86cdfeed5eeb3fbd4dcaaffc515031638ab; post-merge
+Quality passed Ubuntu/Windows. Only local N1/N3 preflight C2.2a is authorized
+now: exact workspace-relative configuration paths and sensitive dependency
+imports through .server wrappers used by server loaders/actions. Real Router
+builds test browser rejection and safe SSR; no SDK/auth/DB is added. Independent
+audit and future authorized CI remain gates before SDK installation.
 
 ## Next authorized milestone
 

@@ -4,7 +4,8 @@ import { readFileSync, existsSync, readdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { transformWithEsbuild } from "vite";
-import { ESLint } from "eslint";
+import { ESLint, Linter } from "eslint";
+import { boundaryRule } from "../scripts/boundaries.mts";
 import {
   inventory,
   runWorkspaceScript,
@@ -16,6 +17,180 @@ import { root, write } from "./helpers.mjs";
 
 const diagnosticSentinel = "FLOWPILOT_C1_SERVER_MODULE";
 const loaderSentinel = "FLOWPILOT_PRIVATE_LOADER_SENTINEL";
+
+test("N3 actual lint requires sensitive route/shared imports to use declared server modules", async () => {
+  const eslint = new ESLint({ cwd: root });
+  const sources = [
+    "node:crypto",
+    "fs",
+    "pg",
+    "pg/lib/client",
+    "drizzle-orm",
+    "drizzle-orm/node-postgres",
+    "@shopify/shopify-api",
+    "@shopify/shopify-app-react-router",
+    "@shopify/shopify-app-react-router/server",
+    "@shopify/shopify-app-react-router/server/private",
+    "@shopify/shopify-app-react-router/adapters/node",
+  ];
+  for (const path of [
+    "routes/probe.mjs",
+    "routes/nested/probe.mjs",
+    "shared.mjs",
+    "root.mjs",
+  ]) {
+    for (const source of sources) {
+      for (const code of [
+        `import "${source}";`,
+        `export * from "${source}";`,
+        `await import("${source}");`,
+      ]) {
+        const [result] = await eslint.lintText(code, {
+          filePath: join(root, "apps/shopify/app", path),
+        });
+        assert.equal(
+          result.messages.some((m) => m.fatal),
+          false,
+          code,
+        );
+        assert.ok(
+          result.messages.some(
+            (m) =>
+              m.ruleId === "architecture/boundaries" &&
+              /dedicated .server/u.test(m.message),
+          ),
+          `${path}: ${code}`,
+        );
+      }
+    }
+  }
+  // Only declaration/classification is tested for uninstalled provider packages.
+  // No SDK/DB implementation or provider build is simulated.
+  const effective = await eslint.calculateConfigForFile(
+    join(root, "apps/shopify/app/probe.mjs"),
+  );
+  await routerFixture(({ directory, key, metadata, app }) => {
+    Object.assign(metadata.dependencies, {
+      pg: "8.23.1",
+      "drizzle-orm": "0.45.4",
+      "@shopify/shopify-api": "15.0.1",
+      "@shopify/shopify-app-react-router": "3.0.2",
+    });
+    write(directory, `${key}/package.json`, metadata);
+    const config = {
+      languageOptions: effective.languageOptions,
+      linterOptions: effective.linterOptions,
+      rules: effective.rules,
+      plugins: {
+        ...effective.plugins,
+        architecture: { rules: { boundaries: boundaryRule(directory) } },
+      },
+    };
+    const linter = new Linter({ cwd: directory });
+    for (const source of sources) {
+      const code = `import "${source}";`;
+      for (const file of [
+        "private.server.mjs",
+        ".server/private.mjs",
+        "routes/private.server.mjs",
+      ]) {
+        assert.deepEqual(
+          linter.verify(code, config, { filename: join(app, "app", file) }),
+          [],
+          source,
+        );
+      }
+      assert.ok(
+        linter
+          .verify(code, config, { filename: join(app, "app/routes/probe.mjs") })
+          .some(
+            (m) =>
+              m.ruleId === "architecture/boundaries" &&
+              /dedicated .server/u.test(m.message),
+          ),
+        source,
+      );
+    }
+    assert.deepEqual(
+      linter.verify(
+        'import "@shopify/shopify-app-react-router/react";',
+        config,
+        { filename: join(app, "app/routes/probe.mjs") },
+      ),
+      [],
+    );
+    assert.ok(
+      linter
+        .verify('import "undeclared-provider";', config, {
+          filename: join(app, "app/private.server.mjs"),
+        })
+        .some((m) => /must be declared/u.test(m.message)),
+    );
+  });
+});
+
+test("N3 real Router rejects browser uses and preserves loader/action server wrappers and minified SSR", async () => {
+  await routerFixture(async ({ directory, key, app }) => {
+    const sentinel = "FLOWPILOT_N3_PRIVATE_SERVER_LITERAL";
+    write(
+      directory,
+      `${key}/app/.server/operations.ts`,
+      `import { createHash } from "node:crypto"; const state = Object.freeze({ sentinel: "${sentinel}", label: "safe-public-label" }); export function reply() { createHash("sha256").update(state.sentinel).digest("hex"); return {label: state.label}; }`,
+    );
+    write(
+      directory,
+      `${key}/app/server-bridge.ts`,
+      'export { reply } from "./.server/operations";',
+    );
+    const negatives = [
+      'import { reply } from "../.server/operations"; export default function Probe() { return <main>{reply().label}</main>; }',
+      'import { reply } from "../server-bridge"; export default function Probe() { return <main>{reply().label}</main>; }',
+      'import { reply } from "../.server/operations"; export function clientLoader() { return reply(); } export default function Probe() { return <main>probe</main>; }',
+      'export async function clientAction() { return (await import("../.server/operations")).reply(); } export default function Probe() { return <main>probe</main>; }',
+      'export { reply as clientLoader } from "../server-bridge"; export default function Probe() { return <main>probe</main>; }',
+    ];
+    for (const source of negatives) {
+      write(
+        directory,
+        `${key}/app/routes/probe.tsx`,
+        'export const marker = "flowpilot-fixture"; ' + source,
+      );
+      assert.throws(
+        () => runWorkspaceScript(directory, "build"),
+        /Server-only module referenced by client/u,
+      );
+    }
+    write(
+      directory,
+      `${key}/app/routes/probe.tsx`,
+      'import { reply } from "../server-bridge"; import type { Route } from "./+types/probe"; export const marker = "flowpilot-fixture"; export function loader() { return reply(); } export function action() { return reply(); } export default function Probe({loaderData}: Route.ComponentProps) { return <main>{loaderData.label}</main>; }',
+    );
+    runWorkspaceScript(directory, "build");
+    const entry = join(app, "build/server/index.js");
+    assert.ok(readFileSync(entry, "utf8").includes(sentinel));
+    await minifyCompiledBuild(app);
+    assert.ok(readFileSync(entry, "utf8").includes(sentinel));
+    assertClientIsolation(join(app, "build/client"), sentinel);
+    for (const chunk of javascriptChunks(join(app, "build/client")))
+      assert.equal(readFileSync(chunk, "utf8").includes("node:crypto"), false);
+    await assertPrivateLoader(entry, sentinel, { label: "safe-public-label" });
+    const build = await import(pathToFileURL(entry).href);
+    const actionRoute = Object.values(build.routes).find(
+      (r) => typeof r.module.action === "function",
+    );
+    assert.ok(actionRoute);
+    const actionResult = await actionRoute.module.action();
+    assert.deepEqual(actionResult, { label: "safe-public-label" });
+    assert.equal(JSON.stringify(actionResult).includes(sentinel), false);
+    const response = await smokeReactRouter(entry);
+    assert.equal(response.status, 200);
+    assert.match(response.body, /safe-public-label/u);
+    assert.equal(
+      (response.body + JSON.stringify(response.headers)).includes(sentinel),
+      false,
+    );
+  });
+});
 
 function javascriptChunks(directory) {
   return readdirSync(directory, { withFileTypes: true }).flatMap((item) => {

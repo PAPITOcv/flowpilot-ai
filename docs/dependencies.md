@@ -145,6 +145,15 @@ change, then comparing the resolved lockfile and repeating clean installation
 and audit. Do not carry it forward as evidence of a security fix. It is not
 removed in C2.1 because the current authorization asks for a proposal.
 
+## C2.2a preflight: unchanged installed dependencies
+
+No dependencies are installed, updated or removed; all framework pins and the
+single lockfile remain unchanged. Provider manifests used in isolated lint
+fixtures only test declarations and classification, not installed SDK behavior.
+qs remains absent. Recommend removing its inert override before SDK installation
+in a separately authorized manifest change with lockfile comparison, clean
+installation and audit; this preflight does not remove it or authorize G1.
+
 ## CI action pins
 
 Checkout and setup-node use official repositories, pinned to the full SHAs

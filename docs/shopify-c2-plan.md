@@ -1,6 +1,8 @@
 # FlowPilot AI — plano C2.0 revisto
 
-Estado: plano C2.0 auditado e aprovado para o incremento local C2.1 apenas. As
+Estado atual: C2.1 integrada no PR #7; apenas preparação local C2.2a autorizada
+para N1/N3, testes e documentação, sem SDK/DB/G1. A secção 12d regista este
+estado. Estado histórico: plano C2.0 auditado para o incremento local C2.1. As
 secções 1 e 12 conservam a evidência/proposta histórica da C2.0; não descrevem o
 estado atual de AGENTS.md ou da árvore de trabalho. As secções 2–11 e 13–14
 descrevem o desenho e gates futuros, salvo indicações explícitas da C1/C2.1. A
@@ -727,6 +729,55 @@ pendentes; documentá-los ou corrigir B-1 não constitui encerramento.
 | N6 — Divulgação de informação em respostas 404       | Os testes HTTP verificam o código de estado, mas não todo o conteúdo das respostas; dados de erro podem refletir a rota solicitada. Pendente uma verificação específica de divulgação de informação.       |
 | N7 — Formatação e manutenção documental              | A formatação de security.md foi corrigida e as referências históricas do plano foram clarificadas. A documentação histórica exige manutenção contínua; o risco inteiro não está automaticamente resolvido. |
 | N8 — Nomenclatura C1 no HTML e ErrorBoundary         | O título HTML e o ErrorBoundary ainda mencionam C1. Pendente de atualização de nomenclatura, sem impacto de segurança identificado.                                                                        |
+
+## 12d. Preparação local C2.2a — N1/N3
+
+C2.1 foi integrada por merge commit 96c2d86cdfeed5eeb3fbd4dcaaffc515031638ab no
+PR #7; Quality pós-merge Ubuntu/Windows passou com 63 testes em cada sistema. A
+evidência C2.1 da secção 12b é histórica. Main foi sincronizada por fast-forward
+e a branch local codex/shopify-sdk-preflight criada nesse merge, preservando as
+três branches anteriores. Só N1/N3, testes e documentação estão autorizados. Não
+instalar SDK/CLI, PostgreSQL/pg/Drizzle, não iniciar G1, autenticação, sessões,
+webhooks, coordenador ou os restantes trabalhos C2.2–C2.6.
+
+N1: comparar o caminho com a raiz do workspace. Apenas
+`app/config.server.{ts,mts,cts,js,mjs,cjs}` e
+`app/.server/config.{ts,mts,cts,js,mjs,cjs}` recebem a isenção. Nomes
+semelhantes em rotas, fragmentos app aninhados e outras localizações são
+rejeitados. Testes exercitam a configuração real ESLint e classificação lexical
+Windows/Linux. Tooling da raiz continua permitido; Vite da aplicação mantém
+imports legítimos mas não recebe uma nova isenção de ambiente.
+
+N3: Node, pg, Drizzle, Shopify API, raiz/subpaths não-browser do SDK React
+Router e workspaces de domínio/adaptador entram na aplicação através de módulos
+dedicados `.server`. A entrada SDK `/react` é browser-eligible se declarada;
+subpaths restantes, incluindo `/adapters/node`, são tratados conservadoramente.
+Imports diretos/reexports/dinâmicos em módulos de rota normais ou partilhados
+são rejeitados pelo lint. Não se tenta inferir data flow completo por AST.
+Loaders/actions podem importar wrappers privados; React Router elimina o código
+exclusivo dessas exports do grafo cliente e rejeita usos em componentes,
+clientLoader/clientAction e reexports cliente. Helpers `.server` podem viver na
+pasta de rotas, mas entradas registadas de rota não devem usar esse marcador.
+
+Foram estudados o plugin instalado 7.18.2 (`react-router:dot-server` e remoção
+de exports loader/action/middleware/headers) e documentação oficial de
+[módulos server](https://reactrouter.com/api/framework-conventions/server-modules)
+e [code splitting](https://reactrouter.com/explanation/code-splitting), cuja
+versão latest é diferente. Os testes e pins continuam exclusivamente em 7.18.2.
+O novo ensaio real usa node:crypto sem rede/credenciais/DB, loaders/actions via
+barrel privado, builds negativos, minificação de JavaScript compilado, inspeção
+de todos os chunks cliente e smoke HTTP SSR. Testes de declarações dos providers
+não instalados são apenas análise estática, não validação do SDK.
+
+N1/N3: correções locais sujeitas à auditoria Cursor e CI autorizada; a revisão
+antes de instalar SDK/pg continua obrigatória. Não dar como resolvidos N2/N4–N8,
+R1–R8 ou G1–G6. Aliases, reflexão, symlinks, serialização futura e grafo de
+dependências de providers reais exigem revisão posterior. Não há garantia de
+sandbox ou controlo de toda a execução dinâmica. CI C2.2a não executada.
+
+qs permanece ausente e o override é inerte. Propõe-se removê-lo numa alteração
+de manifest especificamente aprovada antes da instalação SDK, comparando o
+lockfile, auditando transitivas e repetindo instalação limpa. Não foi removido.
 
 ## 13. Rastreabilidade da revisão
 

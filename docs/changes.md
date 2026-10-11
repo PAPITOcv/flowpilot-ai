@@ -1,5 +1,42 @@
 # Foundation change record
 
+## C2.2a: local SDK preflight for N1/N3
+
+Started clean on codex/shopify-auth-spike. Fetched only origin/main, confirmed
+96c2d86cdfeed5eeb3fbd4dcaaffc515031638ab, fast-forwarded local main and created
+codex/shopify-sdk-preflight. Previous branches remain unchanged. AGENTS changes
+only the authorized scope/branch: N1/N3, tests and docs, no SDK/DB/G1 or
+commits.
+
+Configuration exemptions now use exact paths relative to the workspace root.
+Route and nested lookalikes fail; dialect tests cover Windows/Linux paths and
+actual ESLint tests preserve root tooling without granting Vite environment
+access. Mixed application modules require server wrappers for sensitive imports,
+including SDK adapters; browser `/react` remains declaration-gated. Helpers
+marked .server are permitted, including in route directories. Framework builds
+reject browser/clientLoader/clientAction/reexport uses while legitimate server
+loader/action wrappers work through a barrel, node:crypto and minified SSR.
+Private literal sentinels survive server minification and are absent from client
+chunks, tested loader/action data and SSR; B-1 contamination tests remain
+intact.
+
+Initial new tests exposed two harness errors: assuming Vite had an environment
+exemption and reusing ESLint's resolved language object as flat-config input.
+Corrected the test expectation and preserved the effective language options and
+rules without weakening production policy. No dependency/manifest/lock changes.
+qs removal is a future separately approved proposal. N2/N4-N8, R1-R8 and G1-G6
+remain pending; N1/N3 still require independent review before SDK/pg
+installation. No commit, push, external Shopify operation or PostgreSQL access
+is performed.
+
+Final local validation: npm run verify passed strict typecheck, lint,
+formatting, real client/server build, secret scanning, 21 Vitest tests and 46
+Node tests (67 total, zero failures/skips). All previous 63 tests remain; four
+new tests cover N1/N3. npm run audit reported zero vulnerabilities. git diff
+--check passed. Local Windows execution and Windows/Linux path-dialect tests do
+not replace a Linux run or remote CI, which remain pending. No real Shopify SDK,
+authentication or PostgreSQL compatibility is claimed by these tests.
+
 ## Phase 2 C2.1: local compatibility and security
 
 Starts on codex/shopify-auth-spike at the PR #6 merge

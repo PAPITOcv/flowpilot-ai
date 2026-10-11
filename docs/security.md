@@ -100,11 +100,25 @@ Before merchant or customer access:
 C2.1 removes runtime-version/diagnostic-header disclosure. Sensitive application
 modules must use `*.server.ts` or `app/.server/`. TypeScript explicitly includes
 the dot directory; a directory named server/ alone is not a framework boundary.
-Direct environment access is confined to `config.server.*` or
-`app/.server/config.*` and tested with the real ESLint configuration. This is a
-scoped static policy, not full data-flow tracking or a sandbox: indirect
-aliases/reflection and serialization in loaders require review. Browser
+Direct environment access is confined to the owning workspace's exact
+`app/config.server.{ts,mts,cts,js,mjs,cjs}` or
+`app/.server/config.{ts,mts,cts,js,mjs,cjs}` files. C2.2a compares paths
+relative to that workspace, not an arbitrary `app/` fragment; nested and route
+lookalikes are rejected. Root tooling remains outside the application policy;
+application Vite config can build normally but gains no environment exemption.
+This is a scoped static policy, not full data-flow tracking or a sandbox:
+indirect aliases/reflection and serialization in loaders require review. Browser
 components cannot import SDK, ORM, pg, Node builtins or server workspace layers.
+Mixed routes and shared application modules must import these dependencies
+through dedicated `*.server.*` or `.server/` modules; `entry.server` also
+follows that convention. Loaders/actions can use those modules, including via
+barrels, while the real Router build rejects their use in browser components,
+clientLoader/clientAction and client-side reexports. Server helpers may reside
+under routes too; registered route entries themselves cannot be `.server`. The
+Shopify React Router `/react` entry is browser-eligible when declared; the
+package root and other subpaths (including `/adapters/node`) require server
+modules. Provider declaration/classification tests do not install or execute
+Shopify/pg/Drizzle. Actual SDK exports and behavior still require later review.
 Real negative builds and a positive safe loader test exercise the SSR/browser
 boundary. B-1 uses non-secret literal sentinels in private records retained by
 minification. Tests minify the actual compiled server and client JavaScript with
@@ -114,26 +128,31 @@ SSR body/headers, and detect an injected sentinel in a minified compiled client
 chunk. These probes cover the tested records and routes, not arbitrary sensitive
 data flows.
 
-The C2.1 audit risks N1–N8 remain pending in the C2 plan. N1 (broad environment
-exemption) and N3 (sensitive dependencies in route modules) require reassessment
-before installing the Shopify SDK or pg. The B-1 correction does not close them.
+N1/N3 have local C2.2a corrections awaiting independent audit and authorized CI;
+review remains mandatory before installing the Shopify SDK or pg. N2/N4–N8
+remain pending, including aliases, indirect environment reads, loader data flow,
+404 disclosure and naming. B-1 is preserved; ESLint is not a sandbox.
+Path-dialect tests cover Windows/Linux lexical classification, not symlink
+resolution or a Linux runtime execution. Future custom app-directory conventions
+need explicit policy review rather than a silent exemption.
 
-C1 CI succeeded after PR #6 according to the user's confirmation; C2.1 CI is
-pending a separately authorized publication. The [C2 plan](shopify-c2-plan.md)
-records all R1-R8 as pending, including SDK JWT logging, token-source parity,
-decipher failure, G1-dependent schema, stable AAD and owner authorization. No
-SDK, credential storage, PostgreSQL access or RLS was introduced here.
+C1 and C2.1 CI passed on Ubuntu/Windows; C2.1 was merged in PR #7 at
+96c2d86cdfeed5eeb3fbd4dcaaffc515031638ab. C2.2a has no remote CI authorization.
+The [C2 plan](shopify-c2-plan.md) records all R1-R8 as pending, including SDK
+JWT logging, token-source parity, decipher failure, G1-dependent schema, stable
+AAD and owner authorization. No SDK, credential storage, PostgreSQL access or
+RLS was introduced here.
 
-| Risk                        | Current status          | Required gate                                      |
-| --------------------------- | ----------------------- | -------------------------------------------------- |
-| Tenant bootstrap and RLS    | Design only             | Real PostgreSQL negative tests and review          |
-| Widget capabilities and XSS | Design only             | Session and hostile-content tests                  |
-| Unsupported AI claims       | No AI implemented       | Deterministic renderer and adversarial evaluations |
-| Keys, refresh and rotation  | No credentials stored   | Rotation, tampering and refresh tests              |
-| Quotas and kill switches    | No provider calls       | Race, outage and cancellation tests                |
-| Privacy and deletion        | No customer data        | Approved data map, contracts and deletion tests    |
-| Production recovery         | No deployed services    | Demonstrated backup restore and RPO/RTO            |
-| GitHub quality runs         | C1 passed; C2.1 pending | Authorized C2.1 push and actual Actions results    |
+| Risk                        | Current status              | Required gate                                           |
+| --------------------------- | --------------------------- | ------------------------------------------------------- |
+| Tenant bootstrap and RLS    | Design only                 | Real PostgreSQL negative tests and review               |
+| Widget capabilities and XSS | Design only                 | Session and hostile-content tests                       |
+| Unsupported AI claims       | No AI implemented           | Deterministic renderer and adversarial evaluations      |
+| Keys, refresh and rotation  | No credentials stored       | Rotation, tampering and refresh tests                   |
+| Quotas and kill switches    | No provider calls           | Race, outage and cancellation tests                     |
+| Privacy and deletion        | No customer data            | Approved data map, contracts and deletion tests         |
+| Production recovery         | No deployed services        | Demonstrated backup restore and RPO/RTO                 |
+| GitHub quality runs         | C1/C2.1 passed; C2.2a local | Authorized C2.2a publication and actual Actions results |
 
 Before a real pilot, commission the proposed external review of
 security-sensitive code or explicitly reassess the gate with the user. AI-only
