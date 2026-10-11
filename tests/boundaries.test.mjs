@@ -3,8 +3,89 @@ import { ESLint, Linter } from "eslint";
 import tseslint from "typescript-eslint";
 import { join } from "node:path";
 import { test } from "node:test";
-import { boundaryRule } from "../scripts/boundaries.mts";
+import { boundaryRule, isServerConfiguration } from "../scripts/boundaries.mts";
 import { fixture, workspace, write, root } from "./helpers.mjs";
+
+test("N1 configuration exemptions are rooted in the workspace on Windows and Linux", () => {
+  for (const [workspacePath, separator] of [
+    ["/repo/apps/shopify", "/"],
+    ["C:\\repo\\apps\\shopify", "\\"],
+  ]) {
+    const file = (name) =>
+      workspacePath + separator + name.replaceAll("/", separator);
+    for (const name of [
+      "app/config.server.ts",
+      "app/.server/config.ts",
+      "app/config.server.mjs",
+      "app/.server/config.cts",
+    ])
+      assert.equal(
+        isServerConfiguration(workspacePath, file(name)),
+        true,
+        name,
+      );
+    for (const name of [
+      "app/routes/config.server.ts",
+      "app/routes/app/config.server.ts",
+      "app/nested/app/.server/config.ts",
+      "app/.server/nested/config.ts",
+      "src/app/config.server.ts",
+      "app/config.server.tsx",
+      "app/config.server.ts.bak",
+      "../other/app/config.server.ts",
+    ])
+      assert.equal(
+        isServerConfiguration(workspacePath, file(name)),
+        false,
+        name,
+      );
+  }
+});
+
+test("N1 real ESLint rejects route lookalikes and nested config paths while preserving legitimate tooling", async () => {
+  const eslint = new ESLint({ cwd: root });
+  const source = "export const setting = process.env.NODE_ENV;";
+  const allowed = [
+    "apps/shopify/app/config.server.mjs",
+    "apps/shopify/app/.server/config.mjs",
+    "scripts/probe.mjs",
+  ];
+  const rejected = [
+    "apps/shopify/app/routes/config.server.mjs",
+    "apps/shopify/app/routes/app/config.server.mjs",
+    "apps/shopify/app/nested/app/.server/config.mjs",
+    "apps/shopify/app/.server/nested/config.mjs",
+    "apps/shopify/app/plain.mjs",
+    "apps/shopify/app/private.server.mjs",
+    "apps/shopify/src/app/config.server.mjs",
+    "apps/shopify/vite.config.mjs",
+  ];
+  for (const path of [...allowed, ...rejected]) {
+    const [result] = await eslint.lintText(source, {
+      filePath: join(root, path),
+    });
+    assert.equal(
+      result.messages.some((m) => m.fatal),
+      false,
+      path,
+    );
+    assert.equal(
+      result.messages.some(
+        (m) =>
+          m.ruleId === "architecture/boundaries" &&
+          /environment access/u.test(m.message),
+      ),
+      rejected.includes(path),
+      path,
+    );
+    if (allowed.includes(path)) assert.deepEqual(result.messages, [], path);
+  }
+  const [tooling] = await eslint.lintText(
+    'import { defineConfig } from "vite"; export default defineConfig({});',
+    { filePath: join(root, "apps/shopify/vite.config.mjs") },
+  );
+  assert.deepEqual(tooling.messages, []);
+});
 test("repository ESLint really enables boundaries", async () => {
   const eslint = new ESLint({ cwd: root });
   const [result] = await eslint.lintText('import "openai/resources";', {

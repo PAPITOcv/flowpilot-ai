@@ -15,13 +15,17 @@
 
 ## Current scope
 
-Phase 2 currently authorizes C2.1 only: diagnostic hygiene, React Router
-compatibility contracts and server/browser boundary tests. Do not implement
-C2.2-C2.6 without new explicit authorization. Do not implement authentication,
+Phase 2 currently authorizes C2.2a preparation only: N1/N3 boundary hardening,
+associated security/compatibility tests and technical documentation. Do not
+install Shopify SDK/CLI, PostgreSQL, pg or Drizzle. Do not run Shopify CLI or
+external operations. This preparation does not authorize dependency installation
+or G1. Do not start the remaining C2.2-C2.6 work without new explicit
+authorization. Do not implement a credential coordinator, authentication,
 session storage, webhooks, an admin panel, business functionality or AI agents.
 Do not run Shopify login, app linking, tunnel, remote configuration or
 deployment commands, or create external resources. Later stages require separate
-explicit authorization. Development approval is not production approval.
+explicit authorization. Development approval is not production approval. Do not
+create commits or publish this preparation without new authorization.
 
 ## Engineering rules
 
@@ -39,9 +43,9 @@ explicit authorization. Development approval is not production approval.
 
 ## Working in this repository
 
-- Use `codex/shopify-auth-spike` for the current work. Preserve
-  `codex/shopify-spike` and `codex/foundation`. Do not integrate into `main`
-  without user approval.
+- Use `codex/shopify-sdk-preflight` for the current work. Preserve
+  `codex/shopify-auth-spike`, `codex/shopify-spike`, `codex/foundation` and
+  `main`. Do not integrate into `main` without user approval.
 - Install from the lockfile with `npm ci --ignore-scripts`; do not enable
   dependency lifecycle scripts without explaining and reviewing the need.
 - Run `npm run verify` before reporting the foundation as validated. Run

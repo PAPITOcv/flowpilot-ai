@@ -1,11 +1,37 @@
 import { builtinModules } from "node:module";
-import { resolve, isAbsolute } from "node:path";
+import { resolve, isAbsolute, posix, win32 } from "node:path";
 import type { Rule } from "eslint";
 import { inventory, inside, dependencies, layerAllows } from "./workspaces.mts";
 
 const builtins = new Set(
   builtinModules.map((name) => name.replace(/^node:/u, "")),
 );
+// Root-relative classification, with explicit path dialects for OS parity tests.
+export function applicationModulePath(workspace: string, file: string): string {
+  const paths = /^(?:[A-Za-z]:[\\/]|\\\\)/u.test(workspace) ? win32 : posix;
+  if (!paths.isAbsolute(workspace) || !paths.isAbsolute(file)) return "";
+  const name = paths.relative(workspace, file).replaceAll("\\", "/");
+  return name.startsWith("app/") ? name : "";
+}
+export function isServerConfiguration(
+  workspace: string,
+  file: string,
+): boolean {
+  return /^app\/(?:config\.server\.[cm]?[jt]s|\.server\/config\.[cm]?[jt]s)$/u.test(
+    applicationModulePath(workspace, file),
+  );
+}
+function sensitiveDependency(source: string): boolean {
+  return (
+    (source.startsWith("@shopify/shopify-app-react-router/") &&
+      source !== "@shopify/shopify-app-react-router/react") ||
+    source.startsWith("node:") ||
+    builtins.has(source) ||
+    /^(?:@react-router\/node(?:\/|$)|@shopify\/(?:shopify-api|shopify-app-session-storage(?:-[^/]+)?)(?:\/|$)|@shopify\/shopify-app-react-router(?:$|\/server(?:\/|$))|pg(?:\/|$)|drizzle-(?:orm|kit)(?:\/|$))/u.test(
+      source,
+    )
+  );
+}
 // ESLint's public visitor nodes omit TypeScript extensions; narrow only inspected fields.
 interface SyntaxNode {
   type: string;
@@ -49,10 +75,20 @@ export function boundaryRule(root: string): Rule.RuleModule {
         !testing &&
         (/\.client(?:\.[cm]?[jt]sx?|[/\\])/u.test(context.filename) ||
           /[/\\]app[/\\](?:ui|components)[/\\]/u.test(context.filename));
-      const serverConfiguration =
-        /[/\\]app[/\\](?:config\.server\.[cm]?[jt]s|\.server[/\\]config\.[cm]?[jt]s)$/u.test(
-          context.filename,
-        );
+      const appModule =
+        owner.kind === "react-router"
+          ? applicationModulePath(owner.path, context.filename)
+          : "";
+      // Mixed route entries use dedicated modules; .server helpers can live
+      // anywhere under app. React Router rejects .server route entries itself.
+      const serverModule =
+        !!appModule &&
+        (/\.server\.[cm]?[jt]sx?$/u.test(appModule) ||
+          /\/\.server\//u.test(appModule));
+      const serverConfiguration = isServerConfiguration(
+        owner.path,
+        context.filename,
+      );
       function environment(node: SyntaxNode): void {
         if (testing || owner.kind !== "react-router" || serverConfiguration)
           return;
@@ -70,16 +106,20 @@ export function boundaryRule(root: string): Rule.RuleModule {
           reason = "computed resolution cannot be validated";
         else if (
           browserOnly &&
-          (builtins.has(source.replace(/^node:/u, "")) ||
+          (sensitiveDependency(source) ||
             /\.server(?:\.[cm]?[jt]sx?)?(?:$|[/\\])/u.test(source) ||
             /[/\\]\.server[/\\]/u.test(source) ||
-            source === "@react-router/node" ||
-            /^(?:@shopify\/(?:shopify-api|shopify-app-session-storage(?:-[^/]+)?)(?:\/|$)|@shopify\/shopify-app-react-router(?:$|\/server(?:\/|$))|pg(?:\/|$)|drizzle-(?:orm|kit)(?:\/|$))/u.test(
-              source,
-            ) ||
             source.endsWith("/server"))
         )
           reason = "browser-only module cannot import server code";
+        else if (
+          !testing &&
+          appModule &&
+          !serverModule &&
+          sensitiveDependency(source)
+        )
+          reason =
+            "sensitive dependencies require a dedicated .server application module; routes use server wrappers in loader/action";
         else if (source.startsWith(".")) {
           if (!inside(owner.path, resolve(context.filename, "..", source)))
             reason = "relative workspace escape";
@@ -109,6 +149,14 @@ export function boundaryRule(root: string): Rule.RuleModule {
           else if (target) {
             if (browserOnly && ["adapter", "domain"].includes(target.layer))
               reason = "browser-only module cannot import server workspace";
+            else if (
+              !testing &&
+              appModule &&
+              !serverModule &&
+              ["adapter", "domain"].includes(target.layer)
+            )
+              reason =
+                "server workspace requires a dedicated .server application module";
             else if (!testing && !layerAllows(owner.layer, target.layer))
               reason = `${owner.layer} -> ${target.layer}`;
             else if (source !== target.name)
