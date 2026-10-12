@@ -7,10 +7,19 @@ const builtins = new Set(
   builtinModules.map((name) => name.replace(/^node:/u, "")),
 );
 // Root-relative classification, with explicit path dialects for OS parity tests.
-export function applicationModulePath(workspace: string, file: string): string {
+export function workspaceModulePath(workspace: string, file: string): string {
   const paths = /^(?:[A-Za-z]:[\\/]|\\\\)/u.test(workspace) ? win32 : posix;
   if (!paths.isAbsolute(workspace) || !paths.isAbsolute(file)) return "";
   const name = paths.relative(workspace, file).replaceAll("\\", "/");
+  return name &&
+    name !== ".." &&
+    !name.startsWith("../") &&
+    !paths.isAbsolute(name)
+    ? name
+    : "";
+}
+export function applicationModulePath(workspace: string, file: string): string {
+  const name = workspaceModulePath(workspace, file);
   return name.startsWith("app/") ? name : "";
 }
 export function isServerConfiguration(
@@ -27,10 +36,43 @@ function sensitiveDependency(source: string): boolean {
       source !== "@shopify/shopify-app-react-router/react") ||
     source.startsWith("node:") ||
     builtins.has(source) ||
-    /^(?:@react-router\/node(?:\/|$)|@shopify\/(?:shopify-api|shopify-app-session-storage(?:-[^/]+)?)(?:\/|$)|@shopify\/shopify-app-react-router(?:$|\/server(?:\/|$))|pg(?:\/|$)|drizzle-(?:orm|kit)(?:\/|$))/u.test(
+    /^(?:@react-router\/node(?:\/|$)|@shopify\/(?:shopify-api|admin-api-client|shopify-app-session-storage(?:-[^/]+)?)(?:\/|$)|@shopify\/shopify-app-react-router(?:$|\/server(?:\/|$))|pg(?:-native|-boss)?(?:\/|$)|postgres(?:\/|$)|@neondatabase\/serverless(?:\/|$)|openai(?:\/|$)|drizzle-(?:orm|kit)(?:\/|$)|react-dom\/server(?:\.|\/|$))/u.test(
       source,
     )
   );
+}
+// Exact reviewed entry points, not package-wide approvals. New providers fail
+// closed in mixed modules even when declared; .server still requires declarations.
+const browserEntries = new Set([
+  "react",
+  "react/jsx-runtime",
+  "react/jsx-dev-runtime",
+  "react-dom",
+  "react-dom/client",
+  "react-router",
+  "react-router/dom",
+  "@shopify/shopify-app-react-router/react",
+]);
+export function moduleRole(name: string): "test" | "tooling" | "runtime" {
+  if (name === "tests" || name.startsWith("tests/")) return "test";
+  if (
+    /^(?:vite|vitest|react-router)\.config(?:\.[cm]?[jt]s)?$/u.test(name) ||
+    /^app\/routes(?:\.ts)?$/u.test(name)
+  )
+    return "tooling";
+  return "runtime";
+}
+function toolingEntry(name: string, source: string): boolean {
+  if (source.startsWith("node:") || builtins.has(source)) return true;
+  if (name === "app/routes.ts")
+    return ["@react-router/dev/routes", "@react-router/fs-routes"].includes(
+      source,
+    );
+  if (name.startsWith("vite.config."))
+    return ["vite", "@react-router/dev/vite"].includes(source);
+  if (name.startsWith("vitest.config."))
+    return ["vitest/config"].includes(source);
+  return source === "@react-router/dev/config";
 }
 // ESLint's public visitor nodes omit TypeScript extensions; narrow only inspected fields.
 interface SyntaxNode {
@@ -70,21 +112,23 @@ export function boundaryRule(root: string): Rule.RuleModule {
       if (!found) return {};
       const owner = found;
       const declared = dependencies(owner.metadata);
-      const testing = /\.(?:test|spec)\./u.test(context.filename);
+      const modulePath = workspaceModulePath(owner.path, context.filename);
+      const role = moduleRole(modulePath);
+      const router = owner.kind === "react-router";
+      const testing = router
+        ? role === "test"
+        : /\.(?:test|spec)\./u.test(context.filename);
+      const runtime = router && role === "runtime";
       const browserOnly =
         !testing &&
         (/\.client(?:\.[cm]?[jt]sx?|[/\\])/u.test(context.filename) ||
           /[/\\]app[/\\](?:ui|components)[/\\]/u.test(context.filename));
-      const appModule =
-        owner.kind === "react-router"
-          ? applicationModulePath(owner.path, context.filename)
-          : "";
       // Mixed route entries use dedicated modules; .server helpers can live
-      // anywhere under app. React Router rejects .server route entries itself.
+      // anywhere in the workspace. React Router rejects .server route entries itself.
       const serverModule =
-        !!appModule &&
-        (/\.server\.[cm]?[jt]sx?$/u.test(appModule) ||
-          /\/\.server\//u.test(appModule));
+        runtime &&
+        (/\.server\.[cm]?[jt]sx?$/u.test(modulePath) ||
+          /(?:^|\/)\.server\//u.test(modulePath));
       const serverConfiguration = isServerConfiguration(
         owner.path,
         context.filename,
@@ -112,17 +156,23 @@ export function boundaryRule(root: string): Rule.RuleModule {
             source.endsWith("/server"))
         )
           reason = "browser-only module cannot import server code";
-        else if (
-          !testing &&
-          appModule &&
-          !serverModule &&
-          sensitiveDependency(source)
-        )
+        else if (runtime && !serverModule && sensitiveDependency(source))
           reason =
             "sensitive dependencies require a dedicated .server application module; routes use server wrappers in loader/action";
         else if (source.startsWith(".")) {
-          if (!inside(owner.path, resolve(context.filename, "..", source)))
-            reason = "relative workspace escape";
+          // Vite splits query/fragment postfixes before resolving relative files.
+          // Preserve the physical spelling; fold case only for the conservative
+          // destination security check (not source roles or Linux file identity).
+          const pathname = router ? source.replace(/[?#].*$/u, "") : source;
+          const target = resolve(context.filename, "..", pathname);
+          if (!inside(owner.path, target)) reason = "relative workspace escape";
+          else if (
+            runtime &&
+            moduleRole(
+              workspaceModulePath(owner.path, target).toLowerCase(),
+            ) !== "runtime"
+          )
+            reason = "runtime cannot import test or tooling modules";
         } else if (builtins.has(source.replace(/^node:/u, ""))) {
           if (["module", "node:module"].includes(source))
             reason = "createRequire can bypass static boundaries";
@@ -150,8 +200,7 @@ export function boundaryRule(root: string): Rule.RuleModule {
             if (browserOnly && ["adapter", "domain"].includes(target.layer))
               reason = "browser-only module cannot import server workspace";
             else if (
-              !testing &&
-              appModule &&
+              runtime &&
               !serverModule &&
               ["adapter", "domain"].includes(target.layer)
             )
@@ -163,6 +212,15 @@ export function boundaryRule(root: string): Rule.RuleModule {
               reason = "deep import; use public package entry";
           } else if (source.startsWith("@flowpilot/"))
             reason = "unknown internal workspace";
+          else if (runtime && !serverModule && !browserEntries.has(source))
+            reason =
+              "unreviewed dependency requires a dedicated .server application module or explicit browser entry review";
+          else if (
+            router &&
+            role === "tooling" &&
+            !toolingEntry(modulePath, source)
+          )
+            reason = "dependency is not approved for this tooling entry";
           else if (
             !testing &&
             ["foundation", "contracts", "domain"].includes(owner.layer)

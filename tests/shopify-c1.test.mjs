@@ -1,6 +1,13 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync, existsSync, readdirSync, writeFileSync } from "node:fs";
+import {
+  readFileSync,
+  existsSync,
+  readdirSync,
+  writeFileSync,
+  mkdirSync,
+  symlinkSync,
+} from "node:fs";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { transformWithEsbuild } from "vite";
@@ -17,6 +24,88 @@ import { root, write } from "./helpers.mjs";
 
 const diagnosticSentinel = "FLOWPILOT_C1_SERVER_MODULE";
 const loaderSentinel = "FLOWPILOT_PRIVATE_LOADER_SENTINEL";
+
+test("A/B real flat routes discover test-named entries and enforce external server wrappers after minification", async () => {
+  await routerFixture(async ({ directory, app, key, metadata, config }) => {
+    metadata.devDependencies["@react-router/fs-routes"] = "7.18.2";
+    write(directory, `${key}/package.json`, metadata);
+    mkdirSync(join(app, "node_modules/@react-router"), { recursive: true });
+    symlinkSync(
+      join(root, "node_modules/@react-router/fs-routes"),
+      join(app, "node_modules/@react-router/fs-routes"),
+      "junction",
+    );
+    config.include.push("lib/**/*.ts", "src/**/*.ts");
+    write(directory, `${key}/tsconfig.json`, config);
+    write(
+      directory,
+      `${key}/app/routes.ts`,
+      'import { flatRoutes } from "@react-router/fs-routes"; export default flatRoutes();',
+    );
+    const sentinel = "FLOWPILOT_C22B_PRIVATE_LITERAL";
+    write(
+      directory,
+      `${key}/lib/db.server.ts`,
+      `import {createHash} from "node:crypto"; const privateRecord=Object.freeze({value:"${sentinel}"}); export function reply(){createHash("sha256").update(privateRecord.value).digest("hex");return {label:"safe-public-label"};}`,
+    );
+    write(
+      directory,
+      `${key}/src/barrel.ts`,
+      'export {reply} from "../lib/db.server";',
+    );
+    write(
+      directory,
+      `${key}/app/routes/app.spec.tsx`,
+      "export default function Probe(){return <main>safe-spec-route</main>;}",
+    );
+    const negative = [
+      'import {reply} from "../../lib/db.server"; export default function Probe(){return <main>{reply().label}</main>;}',
+      'import {reply} from "../../src/barrel"; export default function Probe(){return <main>{reply().label}</main>;}',
+      'import {reply} from "../../src/barrel"; export function clientLoader(){return reply();} export default function Probe(){return <main>probe</main>;}',
+      'export async function clientAction(){return (await import("../../lib/db.server")).reply();} export default function Probe(){return <main>probe</main>;}',
+    ];
+    for (const code of negative) {
+      write(directory, `${key}/app/routes/app.test.tsx`, code);
+      assert.throws(
+        () => runWorkspaceScript(directory, "build"),
+        /Server-only module referenced by client/u,
+      );
+    }
+    write(
+      directory,
+      `${key}/app/routes/app.test.tsx`,
+      'import {reply} from "../../src/barrel"; import {useLoaderData} from "react-router"; export function loader(){return reply();} export function action(){return reply();} export default function Probe(){const data=useLoaderData<typeof loader>();return <main>{data.label}</main>;}',
+    );
+    runWorkspaceScript(directory, "build");
+    const entry = join(app, "build/server/index.js");
+    assert.ok(readFileSync(entry, "utf8").includes(sentinel));
+    await minifyCompiledBuild(app);
+    assert.ok(readFileSync(entry, "utf8").includes(sentinel));
+    assertClientIsolation(join(app, "build/client"), sentinel);
+    const build = await import(pathToFileURL(entry).href);
+    const route = Object.values(build.routes).find(
+      (r) => r.file === "routes/app.test.tsx" || r.id === "routes/app.test",
+    );
+    assert.ok(route, "test-named file must really be registered as a route");
+    assert.ok(
+      Object.values(build.routes).some(
+        (r) => r.file === "routes/app.spec.tsx" || r.id === "routes/app.spec",
+      ),
+    );
+    for (const operation of ["loader", "action"]) {
+      const result = await route.module[operation]();
+      assert.deepEqual(result, { label: "safe-public-label" });
+      assert.equal(JSON.stringify(result).includes(sentinel), false);
+    }
+    const response = await smokeReactRouter(entry, "/app/test");
+    assert.equal(response.status, 200);
+    assert.match(response.body, /safe-public-label/u);
+    assert.equal(
+      (response.body + JSON.stringify(response.headers)).includes(sentinel),
+      false,
+    );
+  });
+});
 
 test("N3 actual lint requires sensitive route/shared imports to use declared server modules", async () => {
   const eslint = new ESLint({ cwd: root });

@@ -1,7 +1,7 @@
 # FlowPilot AI — plano C2.0 revisto
 
-Estado atual: C2.1 integrada no PR #7; apenas preparação local C2.2a autorizada
-para N1/N3, testes e documentação, sem SDK/DB/G1. A secção 12d regista este
+Estado atual: C2.2a integrada no PR #8; apenas preparação local C2.2b autorizada
+para A/B/C, testes e documentação, sem SDK/DB/G1. A secção 12e regista este
 estado. Estado histórico: plano C2.0 auditado para o incremento local C2.1. As
 secções 1 e 12 conservam a evidência/proposta histórica da C2.0; não descrevem o
 estado atual de AGENTS.md ou da árvore de trabalho. As secções 2–11 e 13–14
@@ -730,7 +730,7 @@ pendentes; documentá-los ou corrigir B-1 não constitui encerramento.
 | N7 — Formatação e manutenção documental              | A formatação de security.md foi corrigida e as referências históricas do plano foram clarificadas. A documentação histórica exige manutenção contínua; o risco inteiro não está automaticamente resolvido. |
 | N8 — Nomenclatura C1 no HTML e ErrorBoundary         | O título HTML e o ErrorBoundary ainda mencionam C1. Pendente de atualização de nomenclatura, sem impacto de segurança identificado.                                                                        |
 
-## 12d. Preparação local C2.2a — N1/N3
+## 12d. Preparação local C2.2a — N1/N3 (histórico)
 
 C2.1 foi integrada por merge commit 96c2d86cdfeed5eeb3fbd4dcaaffc515031638ab no
 PR #7; Quality pós-merge Ubuntu/Windows passou com 63 testes em cada sistema. A
@@ -779,6 +779,70 @@ qs permanece ausente e o override é inerte. Propõe-se removê-lo numa alteraç
 de manifest especificamente aprovada antes da instalação SDK, comparando o
 lockfile, auditando transitivas e repetindo instalação limpa. Não foi removido.
 
+## 12e. C2.2b — fecho local A/B/C, sujeito a auditoria
+
+Na auditoria, os cenários normais A/B/C passaram, mas B1/B2 bloquearam a
+aprovação: os nove imports relativos reportados eram aceites pelo ESLint real. A
+correção local compara destinos protegidos sem distinguir capitalização, sem
+alterar a identidade física ou as isenções dos módulos de origem. Remove sufixos
+query/fragment antes de resolver caminhos relativos React Router, segundo a
+semântica confirmada pelo Vite instalado numa fixture isolada. Regressões que
+falharam com a regra anterior passaram após a correção, incluindo imports
+sem/com extensão, dinâmicos literais, reexports, require e combinações de ?/#,
+com casos positivos preservados. B1/B2 aguardam segunda auditoria Cursor e CI
+autorizada; não se afirma equivalência de nomes físicos em Linux.
+import.meta.glob, resolução indireta e symlinks continuam fora destas provas.
+
+C2.2a foi integrada no PR #8, merge 3ebd0c3d9af938072a6c8570e5986d22328d0a73.
+Quality pós-merge passou Ubuntu/Windows com 67 testes por sistema. Main foi
+sincronizada apenas por fast-forward e codex/shopify-boundary-closure criada
+nesse SHA, preservando todas as branches anteriores. Só A/B/C, testes associados
+e documentação estão autorizados; não há instalação, G1, autenticação, sessões,
+PostgreSQL ou SDK.
+
+Reprodução anterior à correção: a configuração real não emitia diagnóstico de
+fronteira para node:crypto/process.env numa rota app.test, node:crypto num
+lib/db, nem postgres declarado numa rota mista. As novas regressões falharam
+nesses três casos antes da alteração e depois verificam a rejeição.
+
+- A: nomes test/spec não concedem isenção em código executável da aplicação. A
+  isenção reside apenas em tests/; imports de runtime para esse diretório são
+  proibidos. Testes TSX reais cobrem app.test, app.spec e rotas aninhadas; lint
+  cobre componentes, shared e imports dinâmicos. flatRoutes prova que esses
+  nomes podem mesmo ser rotas. A descoberta e os testes anteriores não são
+  desativados.
+- B: código de todo o workspace recebe restrições de runtime por defeito,
+  incluindo lib/, server/, src/, App/ e APP/. Tooling é identificado por
+  caminhos exatos, com imports próprios e sem nova isenção de ambiente. A rota
+  pode importar ../../lib/db, mas o módulo exterior é também validado. Wrappers
+  .server exteriores funcionam; a pasta server/ por si só não recebe confiança.
+  Builds negativos exercitam componentes/clientLoader/clientAction, caminhos
+  relativos e barrels; o positivo usa Node crypto, loader/action, minificação e
+  HTTP SSR. Não existem aliases aprovados no scaffold: aliases desconhecidos são
+  rejeitados, sem afirmar resolução completa ou proteção geral contra symlinks.
+- C: uma lista de negação deixa passar providers novos. Foi escolhida uma
+  allowlist de entradas externas exatas para módulos mistos, preservando React,
+  React DOM cliente, React Router e a entrada SDK /react proposta anteriormente.
+  Declarar um provider não o aprova para browser. A lista conhecida de servidor
+  melhora diagnósticos; providers desconhecidos também exigem .server. Manifests
+  sintéticos cobrem pg-native, postgres, pg-boss, Neon, Admin API client,
+  OpenAI, candidatos C2 e um provider desconhecido, sem instalar ou validar SDKs
+  reais.
+
+O controlo real confirma strings privadas após minificação no servidor, ausência
+em chunks cliente e nos dados/HTTP testados, SSR funcional e preservação de B-1.
+As actions compiladas são chamadas diretamente nos testes; não se afirma um
+teste POST HTTP dessas actions. A configuração real ESLint é usada também com
+TSX e project service; fixtures ficam isoladas e a limpeza permanece limitada.
+
+A/B/C têm correções locais testadas, ainda sujeitas à auditoria Cursor e CI
+autorizada. Não constituem autorização de instalação SDK/pg nem G1. N2, N4–N8,
+R1–R8 e G1–G6 continuam pendentes. Allowlist não é análise de código de
+dependências nem sandbox; entradas novas, plugins, exportações públicas de
+workspaces, serialização, resolução indireta e alterações da estrutura exigem
+revisão. A validação lexical Windows/Linux não substitui CI Linux desta etapa.
+qs e todos os manifests/lockfile/pins permanecem inalterados.
+
 ## 13. Rastreabilidade da revisão
 
 | Problema                                            | Decisão corrigida                                                             | Teste/gate                                     | Incremento  |
@@ -811,8 +875,10 @@ mutáveis. A fonte fixada deve prevalecer na caracterização da versão escolhi
 - [Decoder JWT fixado](https://github.com/Shopify/shopify-app-js/blob/9e452e502f87c72d4dd063d3b598b1a34f3a5534/packages/apps/shopify-api/lib/session/decode-session-token.ts).
 - [Contrato SessionStorage](https://github.com/Shopify/shopify-app-js/blob/%40shopify%2Fshopify-app-session-storage%407.0.1/packages/apps/session-storage/shopify-app-session-storage/src/types.ts).
 
-Não foram executadas autenticação real, migrações ou operações Shopify/DB. C2.1
-está autorizada apenas localmente; os resultados de higiene e compatibilidade
-são registados no relatório de execução e changes.md. Uma instalação limpa
-isolada dos pins atuais não instala SDK ou novas dependências. A próxima ação é
-auditoria do Cursor antes do commit C2.1. C2.2 aguarda nova autorização.
+Não foram executadas autenticação real, migrações ou operações Shopify/DB. As
+indicações de autorização e CI nas secções 12b/12d são históricas. C2.2a já foi
+integrada e validada em CI; o estado atual C2.2b consta da secção 12e e do
+relatório de execução. A próxima ação é auditoria do Cursor antes de qualquer
+commit C2.2b. Uma instalação limpa dos pins anteriores não demonstra
+compatibilidade com SDKs não instalados; os restantes incrementos continuam
+dependentes de autorização separada.
