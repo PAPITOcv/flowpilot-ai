@@ -15,17 +15,18 @@
 
 ## Current scope
 
-Phase 2 currently authorizes local C2.2b only: closure of boundary gaps A/B/C,
-associated security/compatibility tests and technical documentation. Do not
-install Shopify SDK/CLI, PostgreSQL, pg or Drizzle. Do not run Shopify CLI or
-external operations. This preparation does not authorize dependency installation
-or G1. Do not start the remaining C2.2-C2.6 work without new explicit
-authorization. Do not implement a credential coordinator, authentication,
-session storage, webhooks, an admin panel, business functionality or AI agents.
-Do not run Shopify login, app linking, tunnel, remote configuration or
-deployment commands, or create external resources. Later stages require separate
-explicit authorization. Development approval is not production approval. Do not
-create commits or publish this preparation without new authorization.
+Phase 2 currently authorizes local C2.2c1 only: removal of the inert qs
+override, associated validation and documentation in docs/dependencies.md and
+docs/changes.md. Do not install dependencies or update Node.js. Do not install
+Shopify SDK/CLI, PostgreSQL, pg or Drizzle. Do not run Shopify CLI or external
+operations. This preparation does not authorize dependency installation or G1.
+Do not start the remaining C2.2-C2.6 work without new explicit authorization. Do
+not implement a credential coordinator, authentication, session storage,
+webhooks, an admin panel, business functionality or AI agents. Do not run
+Shopify login, app linking, tunnel, remote configuration or deployment commands,
+or create external resources. Later stages require separate explicit
+authorization. Development approval is not production approval. Do not create
+commits or publish this preparation without new authorization.
 
 ## Engineering rules
 
@@ -43,10 +44,10 @@ create commits or publish this preparation without new authorization.
 
 ## Working in this repository
 
-- Use `codex/shopify-boundary-closure` for the current work. Preserve
-  `codex/shopify-sdk-preflight`, `codex/shopify-auth-spike`,
-  `codex/shopify-spike`, `codex/foundation` and `main`. Do not integrate into
-  `main` without user approval.
+- Use `codex/shopify-qs-cleanup` for the current work. Preserve
+  `codex/shopify-boundary-closure`, `codex/shopify-sdk-preflight`,
+  `codex/shopify-auth-spike`, `codex/shopify-spike`, `codex/foundation` and
+  `main`. Do not integrate into `main` without user approval.
 - Install from the lockfile with `npm ci --ignore-scripts`; do not enable
   dependency lifecycle scripts without explaining and reviewing the need.
 - Run `npm run verify` before reporting the foundation as validated. Run

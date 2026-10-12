@@ -1,5 +1,35 @@
 # Dependency rationale
 
+## C2.2c1: removal of the inert qs override
+
+The historical C1/C2.1/C2.2a sections below describe the override before this
+change. C2.2c1 removes the root `qs: 6.16.0` override and the now-empty
+`overrides` property. No dependency, version, workspace, script or engine is
+changed, and no dependency is installed or resolved again.
+
+The override originated in the official Shopify React Router template to fix
+CVE-2026-82562 and CVE-2026-82417 in the `@react-router/serve -> Express -> qs`
+chain. See the
+[upstream rationale](https://github.com/Shopify/shopify-app-template-react-router/pull/280).
+That chain is not installed here. Before removal, `npm ls qs --all` returned
+`(empty)` and the lockfile contained neither qs packages nor dependency edges to
+qs. The override was inert and provided no current security protection; keeping
+an exact global override could constrain future dependency resolution.
+
+The lockfile remains byte-for-byte unchanged: SHA-256
+`dbcd295ab63842ba879761759642db99fec0b0dfeb0d6ad26d25401fb44b400d`. Its 352
+package records, resolved versions, transitive dependencies, integrity values
+and workspace records are preserved. The root manifest requirements still match
+the lockfile; no regeneration or installation is needed for this removal.
+Reassess qs and any relevant advisory if future dependencies introduce it, using
+the actual resolved graph. This removal does not prove the security of future
+dependencies or compatibility with the Shopify SDK, which is not installed.
+
+Node 24.14.1 remains unchanged and predates later security fixes in the Node 24
+line. Reviewing the candidate Node 24.21.0 and approving a controlled runtime
+update remain mandatory before executing G1; no candidate is installed or
+validated by this change. N2, N4-N8, R1-R8 and G1-G6 remain pending.
+
 All root third-party direct dependencies are development-only, pinned exactly,
 and resolved in `package-lock.json`. The C1 application declares its required
 React/React Router SSR runtime separately. The foundation workspace has no
