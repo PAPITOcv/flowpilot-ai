@@ -1,5 +1,43 @@
 # Foundation change record
 
+## C2.2c1: local removal of the inert qs override
+
+Starts from main/origin/main at cb81483c577ed38133bb11ec7ec50d5d0cfaed54 on the
+new local branch codex/shopify-qs-cleanup. Previous branches and their commits
+are preserved. AGENTS changes only the authorized scope and working branch,
+retaining human approval requirements and the prohibition of commits or
+publication without new authorization. This task does not authorize dependency
+installation, Node updates, G1 or later integration work.
+
+Removed only the root qs 6.16.0 override and its empty parent property. The
+override came from the Shopify template's serve/Express/qs security chain, which
+is absent here; see the
+[dependency rationale](dependencies.md#c22c1-removal-of-the-inert-qs-override).
+Initial npm inventory and lock inspection confirm qs is absent. Removing the
+inert override avoids imposing that version on a future graph without review.
+Future introduction of qs requires a fresh graph/advisory review; removal is not
+proof of future dependency safety.
+
+The lockfile is unchanged byte-for-byte (SHA-256
+dbcd295ab63842ba879761759642db99fec0b0dfeb0d6ad26d25401fb44b400d), preserving
+all 352 package records, versions, transitives, integrity values and workspace
+metadata. No resolution, installation, manifest pin, runtime or CI change is
+made. Local Windows validation passed npm run verify: strict typecheck, ESLint,
+formatting, real builds and HTTP SSR, secret scanning, 21 Vitest and 54 Node
+tests (75 total, zero failures/skips). B-1, N1/N3 and A/B/C/B1/B2 regressions
+remain passing, including artificial client contamination after minification.
+npm run audit reported zero vulnerabilities; npm ls qs --all remains empty. The
+final separate scanner, formatting and git diff --check results are reported
+with this task. No remote CI was run; these local results do not establish Linux
+execution or Shopify SDK compatibility.
+
+Node security remediation remains mandatory before G1, with Node 24.21.0 only a
+candidate for separate review. N2, N4-N8, R1-R8 and G1-G6 remain pending; SDK
+installation, token exchange, refresh, authentication and credential
+coordination are not performed or validated. No PostgreSQL access, Shopify CLI
+operation, external resource, commit, push, PR, merge or deploy belongs to this
+task.
+
 ## C2.2b audit correction: B1/B2 (local only)
 
 The independent audit found relative destination bypasses through case variants
