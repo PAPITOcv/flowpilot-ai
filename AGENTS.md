@@ -15,7 +15,7 @@
 
 ## Current scope
 
-Phase 2 currently authorizes C2.2a preparation only: N1/N3 boundary hardening,
+Phase 2 currently authorizes local C2.2b only: closure of boundary gaps A/B/C,
 associated security/compatibility tests and technical documentation. Do not
 install Shopify SDK/CLI, PostgreSQL, pg or Drizzle. Do not run Shopify CLI or
 external operations. This preparation does not authorize dependency installation
@@ -43,9 +43,10 @@ create commits or publish this preparation without new authorization.
 
 ## Working in this repository
 
-- Use `codex/shopify-sdk-preflight` for the current work. Preserve
-  `codex/shopify-auth-spike`, `codex/shopify-spike`, `codex/foundation` and
-  `main`. Do not integrate into `main` without user approval.
+- Use `codex/shopify-boundary-closure` for the current work. Preserve
+  `codex/shopify-sdk-preflight`, `codex/shopify-auth-spike`,
+  `codex/shopify-spike`, `codex/foundation` and `main`. Do not integrate into
+  `main` without user approval.
 - Install from the lockfile with `npm ci --ignore-scripts`; do not enable
   dependency lifecycle scripts without explaining and reviewing the need.
 - Run `npm run verify` before reporting the foundation as validated. Run

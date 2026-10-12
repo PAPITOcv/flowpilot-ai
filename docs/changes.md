@@ -1,5 +1,80 @@
 # Foundation change record
 
+## C2.2b audit correction: B1/B2 (local only)
+
+The independent audit found relative destination bypasses through case variants
+and fragments. Before edits, real repository ESLint accepted all nine reported
+imports with zero boundary diagnostics: ../../Tests/helper,
+../../TESTS/diagnostics.test, ../../VITE.CONFIG, ../Routes, ../../vite.config#x,
+../../vite.config.ts#x, ../../react-router.config#x, ../routes#x and
+../../tests#x. New B1/B2 regressions failed against the old rule; the installed
+Vite resolver fixture passed and confirmed query/fragment semantics.
+
+React Router relative paths now lose Vite query/fragment postfixes before
+resolution. Only the destination security comparison folds case; source roles,
+physical spelling and Linux filesystem identity remain unchanged. All nine
+reported imports now produce the expected runtime/test/tooling diagnostic. Tests
+cover explicit/extensionless paths, six import forms, query/fragment
+combinations and permitted relative destinations. Three new tests supplement the
+72 previous tests without changing their assertions. The ADR's historical
+section 12d link is repaired. AGENTS, manifests, lockfile and dependencies are
+unchanged by this intervention.
+
+All seven static A/B/C and B1/B2 tests passed. npm run verify passed strict
+TypeScript, lint, formatting, real builds, secret scanning and 75 tests (21
+Vitest and 54 Node), with no failures or skips. All 72 previous tests, real
+positive/negative builds, loader/action, SSR and minified contamination controls
+remain intact. npm run audit found zero vulnerabilities; git diff --check
+passed. Linux runtime and remote CI remain pending. import.meta.glob, indirect
+resolution, symlinks, future loader/action serialization and actual SDK/config
+compatibility require later review; ESLint is not a sandbox. No commit,
+publication, installation, SDK/DB/G1 or external operation is authorized.
+
+## C2.2b: local closure of A/B/C
+
+Started clean on codex/shopify-sdk-preflight, fetched only main and confirmed
+3ebd0c3d9af938072a6c8570e5986d22328d0a73. Fast-forwarded main and created
+codex/shopify-boundary-closure; previous branches remain unchanged. C2.2a PR #8
+and post-merge Quality passed Ubuntu/Windows with 67 tests each. AGENTS only
+changes the authorized scope and work branch, retaining every approval/install
+restriction. No commit or publication is authorized here.
+
+Before rule changes, actual lint returned no boundary error for a test-named
+route reading environment/importing node:crypto and for lib/db importing
+node:crypto. Three new regression tests failed on A, B and C; C was separately
+reproduced with declared postgres in a mixed route. All provider declarations
+remain in isolated fixtures, without installing or executing SDK/DB packages.
+
+Runtime now includes every React Router workspace source unless an exact tests/
+or tooling location is recognized. Suffix test/spec alone grants no exemption.
+Runtime cannot import the tests directory or tooling entries, with extensionless
+config imports covered. The first post-fix B regression identified that
+extensionless config edge; it was closed rather than weakening the test. Normal
+lib/server/src modules must use .server markers for server dependencies. Known
+server diagnostics remain, but mixed modules now accept only exact reviewed
+external browser entries, so newly declared providers fail closed. Public
+workspace contracts/declarations/layer rules, framework pins and test discovery
+are preserved. This is not full data-flow analysis or a sandbox.
+
+Five new tests cover real ESLint/project-service TSX, declarations, dialect/case
+paths and real Router flatRoutes/build/minification/SSR. flatRoutes really
+registers test/spec entries. Direct, barrel, clientLoader and dynamic
+clientAction uses of an external .server wrapper fail real builds; loader/action
+succeeds with a safe DTO and private literal retained only on tested server
+output. Existing B-1 contamination assertions are unchanged. No
+manifest/lock/pin or qs override changes. N2/N4-N8, R1-R8 and G1-G6 remain
+pending; A/B/C local closure still requires independent audit and authorized CI
+before any SDK proposal.
+
+Before the B1/B2 audit correction, npm run verify passed strict typecheck, lint,
+formatting, real builds and secret scanning, with 21 Vitest tests and 51 Node
+tests (72 total, no failures, skips or TODOs). The 67 previous tests remain. The
+targeted A/B/C suite passed five tests. npm run audit reported zero
+vulnerabilities; git diff --check passed. Windows local runtime and lexical
+Windows/Linux tests do not validate Linux execution or remote C2.2b CI, which
+remain pending. No SDK, Shopify CLI, PostgreSQL access, auth, SessionStorage or
+coordinator is introduced.
+
 ## C2.2a: local SDK preflight for N1/N3
 
 Started clean on codex/shopify-auth-spike. Fetched only origin/main, confirmed

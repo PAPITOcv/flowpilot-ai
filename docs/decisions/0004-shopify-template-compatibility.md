@@ -1,8 +1,8 @@
 # ADR 0004: Shopify template compatibility
 
-Status: C1/C2.1 merged and Quality validated on Ubuntu/Windows; only local C2.2a
-N1/N3 preflight authorized. Real Shopify compatibility and auth/session/storage
-remain proposed, subject to the
+Status: through C2.2a merged and Quality validated on Ubuntu/Windows; only local
+C2.2b A/B/C boundary closure authorized. Real Shopify compatibility and
+auth/session/storage remain proposed, subject to the
 [C2 plan's gates G1-G6 and risks R1-R8](../shopify-c2-plan.md). C1 and its
 Windows fixture correction were merged in PR #6 at
 f3a41844de52337ef6f496ad7cbc127bb3063283; Ubuntu/Windows Quality and Dependency
@@ -96,13 +96,20 @@ designated server configuration modules. These controls are not auth or RLS.
 
 ## Spike acceptance
 
-C2.2a is local security preflight only. N1 uses exact workspace-relative config
-locations; N3 requires dedicated .server modules for Node/SDK/DB dependencies in
-application code, leaving mixed route loaders/actions as consumers of wrappers.
-Tests exercise Router 7.18.2's actual removal/rejection behavior and minified
-SSR, not SDK compatibility. The browser SDK /react entry remains subject to
-declaration/exports review when installation is separately authorized. See
-[current preflight scope and residual risks](../shopify-c2-plan.md#12d-preparação-local-c22a--n1n3).
+C2.2a was merged in PR #8 at 3ebd0c3d9af938072a6c8570e5986d22328d0a73, with 67
+tests passing on both platforms. C2.2b expands the static preflight to runtime
+across the workspace, isolated test/tooling paths and an exact reviewed
+browser-entry allowlist. It is local, awaits independent audit/authorized CI and
+does not approve dependencies, SDK installation or G1. See C2 plan section 12e.
+
+C2.2a was originally local security preflight only. N1 uses exact
+workspace-relative config locations; N3 requires dedicated .server modules for
+Node/SDK/DB dependencies in application code, leaving mixed route
+loaders/actions as consumers of wrappers. Tests exercise Router 7.18.2's actual
+removal/rejection behavior and minified SSR, not SDK compatibility. The browser
+SDK /react entry remains subject to declaration/exports review when installation
+is separately authorized. See
+[historical preflight scope and residual risks](../shopify-c2-plan.md#12d-preparação-local-c22a--n1n3-histórico).
 No new dependencies, framework pins or G1 authorization are introduced.
 
 - Stage C must verify that the application's resolved react-router and

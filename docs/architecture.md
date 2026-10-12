@@ -134,7 +134,7 @@ Not implemented or validated:
 - PostgreSQL roles, RLS, protected routing, session storage, or migrations.
 - Agents, model calls, quotas, email delivery, deletion jobs, or production
   recovery.
-- C2.2a checks in GitHub-hosted workflows; local execution here is Windows.
+- C2.2b checks in GitHub-hosted workflows; local execution here is Windows.
 
 C1 and its Windows fixture correction were merged in PR #6 at
 f3a41844de52337ef6f496ad7cbc127bb3063283. Ubuntu/Windows Quality and Dependency
@@ -145,11 +145,18 @@ Distribution, staff permissions, scopes, PostgreSQL and tenant isolation are not
 approved/implemented by this compatibility increment.
 
 C2.1 was merged in PR #7 at 96c2d86cdfeed5eeb3fbd4dcaaffc515031638ab; post-merge
-Quality passed Ubuntu/Windows. Only local N1/N3 preflight C2.2a is authorized
-now: exact workspace-relative configuration paths and sensitive dependency
-imports through .server wrappers used by server loaders/actions. Real Router
-builds test browser rejection and safe SSR; no SDK/auth/DB is added. Independent
-audit and future authorized CI remain gates before SDK installation.
+Quality passed Ubuntu/Windows. C2.2a implemented exact workspace-relative
+configuration paths and sensitive dependency imports through .server wrappers
+used by server loaders/actions. Real Router builds test browser rejection and
+safe SSR; no SDK/auth/DB is added. Independent audit and CI passed for C2.2a in
+PR #8, merged at 3ebd0c3d9af938072a6c8570e5986d22328d0a73, with 67 tests per OS.
+Only local C2.2b A/B/C closure is currently authorized. Every React Router
+workspace source is runtime by default, with exact isolated test/tooling
+exceptions and a reviewed browser-entry allowlist. External server modules use
+.server markers, not a server/ folder name. New declared providers are not
+automatically browser-safe. Independent C2.2b audit and authorized CI remain
+gates before SDK installation; no SDK/auth/storage work or G1 is authorized by
+boundary tests.
 
 ## Next authorized milestone
 
